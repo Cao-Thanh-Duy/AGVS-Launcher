@@ -1,0 +1,22 @@
+// Định dạng theo vi-VN dùng chung toàn app (giống AGVS_Web) — không tự toLocaleString rải rác
+
+/** "18/10" */
+export function formatDayMonth(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  // Intl vi-VN in ra "18-10"; người dùng quen "18/10" nên tự ghép
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** 260 → "4 giờ 20 phút", 35 → "35 phút" */
+export function formatMinutes(total: number): string {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  if (h === 0) return `${m} phút`;
+  return m === 0 ? `${h} giờ` : `${h} giờ ${m} phút`;
+}
+
+/** 6.5 → "6,5" */
+export function formatDecimal(value: number): string {
+  return value.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+}
