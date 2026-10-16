@@ -22,5 +22,5 @@ báo sai vai trò.
 
 ## Trước khi code
 
-Đọc [`AGENTS.md`](./AGENTS.md) (quy tắc, kiến trúc, giao diện, Git) và [`PROGRESS.md`](./PROGRESS.md) (tiến độ). Xong
-task thì cập nhật `PROGRESS.md`.
+Đọc hết thư mục [`Agent-Rules/`](./Agent-Rules/00_READ_FIRST.md) (quy tắc, kiến trúc, giao diện, Git, Git, tiến độ). Nhánh làm việc tách từ
+`develop`; `main` là bản demo. Xong task thì cập nhật `Agent-Rules/03_PROGRESS.md`.
