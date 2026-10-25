@@ -1,6 +1,6 @@
 import { createHashRouter, Navigate } from 'react-router';
 
-import { LoginPage } from '@/features/auth';
+import { LoginPage, PasswordChangeRequiredPage } from '@/features/auth';
 import { HomePage } from '@/features/home';
 import { ComingSoon } from '@/shared/components/ComingSoon';
 import { ROUTES } from '@/shared/constants/routes';
@@ -11,6 +11,7 @@ import { AppShell } from './AppShell';
 export const router = createHashRouter([
   { path: '/', element: <Navigate to={ROUTES.login} replace /> },
   { path: ROUTES.login, element: <LoginPage /> },
+  { path: ROUTES.profile, element: <PasswordChangeRequiredPage /> },
   {
     element: <AppShell />,
     children: [

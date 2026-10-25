@@ -5,11 +5,12 @@
 
 ## Trạng thái task Launcher
 
-| Task          | Nội dung                                                                            | Trạng thái | Ghi chú                                 |
-| ------------- | ----------------------------------------------------------------------------------- | ---------- | --------------------------------------- |
-| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong    | 15/10 — chỉ UI + kiến trúc, dữ liệu giả |
-| L-UI-01…07    | UI Launcher theo SRS v6.5 (L-01, L-02, P-01, khay, thông báo, điều hướng, rà soát)  | ⏳ Chưa    | giao NQLanh (#8–#14)                    |
-| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | ⏳ Chưa    |                                         |
+| Task          | Nội dung                                                                            | Trạng thái | Ghi chú                                   |
+| ------------- | ----------------------------------------------------------------------------------- | ---------- | ----------------------------------------- |
+| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong    | 15/10 — chỉ UI + kiến trúc, dữ liệu giả   |
+| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | 🔄 Review  | UI + mock trên feature/L-UI-01-login (#8) |
+| L-UI-02…07    | UI Launcher: L-02, P-01, khay, thông báo, điều hướng, rà soát                       | ⏳ Chưa    | giao NQLanh (#9–#14)                      |
+| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | ⏳ Chưa    |                                           |
 
 ## Đang mở
 
@@ -35,6 +36,21 @@
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-10-26 · L-UI-01 · Màn đăng nhập L-01 theo SRS v6.5
+
+**Đã làm**: cập nhật UI và mock cho Trainee, Instructor, Training Manager; Admin bị từ chối. Ô Ghi nhớ đăng nhập mặc
+định tắt, bỏ ghi tên đăng nhập vào localStorage, thêm hướng dẫn quên mật khẩu, lỗi inline theo mã API (kể cả lockedUntil
+và mất mạng), trạng thái đang gửi. `mustChangePassword` chuyển vào P-01 bắt buộc và chặn Home; biểu mẫu đổi mật khẩu
+hoàn chỉnh thuộc L-UI-03. Bỏ nhãn máy chủ đang hoạt động giả khỏi màn đăng nhập.
+
+**Quyết định**: tiếp tục dùng mock ở `features/auth/api`, không gọi API thật, không lưu token; P-01 chỉ có điểm vào và
+thông báo vì thay đổi mật khẩu là task L-UI-03. Home hiện vẫn là dashboard giả dành cho học viên, sẽ sửa ở L-UI-02.
+
+**Kiểm tra**: `npm run lint` và `npm run build` qua; xem trình duyệt ở 1280×800 và 1100×700; thử 3 vai trò, Admin,
+mọi mã lỗi, mất mạng, Enter, focus, hiện/ẩn mật khẩu và khóa ô nhập khi gửi. Chưa chạy `tauri:dev` vì không đổi Rust.
+
+**Ảnh hưởng Agent-Rules**: chỉ cập nhật trạng thái và nhật ký trong 03.
 
 ### 2026-10-26 · 0.3 · Agent-Rules khớp SRS v6.5
 

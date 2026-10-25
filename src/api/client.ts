@@ -17,6 +17,7 @@ export interface ApiError {
   code: string;
   message: string;
   details: unknown[];
+  lockedUntil?: string;
 }
 
 /** Lấy ApiError từ lỗi axios; null nếu là lỗi mạng/timeout. */
