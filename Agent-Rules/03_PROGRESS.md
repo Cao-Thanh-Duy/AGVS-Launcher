@@ -5,19 +5,22 @@
 
 ## Trạng thái task Launcher
 
-| Task   | Nội dung                                                | Trạng thái | Ghi chú                                 |
-| ------ | ------------------------------------------------------- | ---------- | --------------------------------------- |
-| CB-3.1 | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home | 🔄 Review  | 15/10 — chỉ UI + kiến trúc, dữ liệu giả |
+| Task          | Nội dung                                                                            | Trạng thái | Ghi chú                                 |
+| ------------- | ----------------------------------------------------------------------------------- | ---------- | --------------------------------------- |
+| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong    | 15/10 — chỉ UI + kiến trúc, dữ liệu giả |
+| L-UI-01…07    | UI Launcher theo SRS v6.5 (L-01, L-02, P-01, khay, thông báo, điều hướng, rà soát)  | ⏳ Chưa    | giao NQLanh (#8–#14)                    |
+| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | ⏳ Chưa    |                                         |
 
 ## Đang mở
 
-### Cần chốt với Backend (task 0.3)
+### Hợp đồng với Backend (task 0.3 — đã chốt, contract.4; Backend đã có code auth)
 
-- [ ] Đăng nhập cho Launcher: `POST /auth/login` trả gì cho Trainee (access/refresh token, hồ sơ, lớp). Từ chối
-      Instructor/Admin bằng mã nào — UI đang dùng `AUTH_ROLE_NOT_ALLOWED` (xem `features/auth/api/authApi.ts`).
-- [ ] Dữ liệu Home: bài tiếp theo, phút tập theo ngày, điểm TB/bài đạt, kịch bản gần đây — một endpoint tổng hợp
-      hay ghép nhiều endpoint. Shape giả đang ở `features/home/types`.
-- [ ] Bản mô phỏng mới nhất cho Launcher: `GET /releases/latest` (version, url, sha256, kích thước).
+- [x] Đăng nhập `POST /auth/login` (`client: "launcher"`, `rememberMe`) → `{ accessToken, expiresIn, refreshToken, user }`;
+      Admin bị từ chối `AUTH_ROLE_NOT_ALLOWED`; Trainee, Instructor, Training Manager được vào.
+- [x] Bản mô phỏng: `GET /client/version` (version, mandatory, downloadUrl, sha256, sizeBytes, releaseNotes, releasedAt).
+- [x] Vé mở Unity: `POST /auth/launch-ticket` → `{ ticket, expiresAt }`.
+- [ ] Số bài được giao đang mở cho L-02: lấy từ `GET /client/exercises` (`assigned`) — dữ liệu Home dạng dashboard cũ
+      (phút tập, điểm TB, kịch bản gần đây) **bỏ** theo SRS.
 
 ### Việc kỹ thuật còn treo
 
@@ -25,12 +28,20 @@
       VS Build Tools (C++) rồi chạy `npm run tauri:dev` để kiểm tra cửa sổ thật, thanh tiêu đề tự vẽ, quyền.
 - [ ] Lưu phiên đăng nhập: hiện chỉ giữ trong bộ nhớ. Làm command Rust lưu refresh token vào Windows Credential
       Manager (keyring), không dùng `localStorage`.
-- [ ] Nút "Vào mô phỏng" chưa làm gì: cần command Rust `launch_simulator` (mở Unity kèm token, theo dõi tiến trình).
+- [ ] Nút "Vào mô phỏng" chưa làm gì: cần command Rust `launch_simulator` (xin vé → mở Unity với `--launch-ticket`,
+      theo dõi tiến trình, đọc file trạng thái, đóng lịch sự khi thoát).
 - [ ] Cập nhật bản mô phỏng: tải nền + kiểm tra SHA-256 + tiến độ trên TopBar.
 - [ ] Bundle JS ~520 KB (React + Radix + Router + Query). Khi thêm màn mới: lazy-load route.
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-10-26 · 0.3 · Agent-Rules khớp SRS v6.5
+
+**Đã làm**: 01 §1 (Launcher cho Trainee + Instructor + Training Manager; bảng việc theo SRS L-01/L-02/P-01; các trang Bài
+được giao / Kết quả / Thư viện xe thuộc Unity), §7 thêm mục "Đăng nhập, phiên, mở Unity" (Ghi nhớ + keyring, phiên 8h,
+một phiên Launcher, vé dùng một lần, Launcher luôn mở + file trạng thái, MSG-79/80, `/client/version`); 03 hợp đồng đã chốt.
+**Ảnh hưởng Agent-Rules**: 01 §1, §7; 03.
 
 ### 2026-10-16 · CB-3.1 (bổ sung) · Thư mục Agent-Rules + nhánh develop
 
