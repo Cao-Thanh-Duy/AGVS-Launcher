@@ -18,17 +18,20 @@
 
 AGVS (Airport Ground Vehicle Simulation System) — mô phỏng đào tạo xe **BLISS-FOX F16D** (kéo đẩy tàu bay dùng
 towbar) và **BLISS-FOX F4D** (xe đầu kéo). 5 sản phẩm: Unity client · **Launcher (repo này)** · Web · Backend
-ASP.NET Core · CSDL.
+ASP.NET Core · CSDL PostgreSQL. Nguồn nghiệp vụ: **SRS v6.5** (3.2.1, 3.2.2, 3.8.1, 3.8.2; Table 6 L-01, L-02, P-01;
+BR-01–03, BR-05, BR-42–44); hợp đồng API chuẩn: **`AGVS-Backend/docs/api/openapi.yaml`** (contract.4).
 
-Launcher là **cửa vào duy nhất của học viên (Trainee)**:
+Launcher là **cửa vào Simulation Client** cho **Trainee, Instructor, Training Manager** (CLIENT_ACCESS); Admin dùng
+Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 
-| Việc                                                    | Trạng thái           |
-| ------------------------------------------------------- | -------------------- |
-| Đăng nhập (chỉ Trainee; Instructor/Admin dùng Portal)   | UI xong (CB-3.1)     |
-| Trang chủ: bài tiếp theo, hoạt động tuần, kết quả       | UI xong, dữ liệu giả |
-| Tự kiểm tra & tải bản mô phỏng Unity mới, đối chiếu SHA | Chưa                 |
-| Mở Unity kèm phiên đăng nhập (không bắt đăng nhập lại)  | Chưa                 |
-| Bài được giao, Kết quả, Thư viện xe 360°, Cài đặt       | Chưa (màn chờ)       |
+| Việc (theo SRS v6.5)                                                        | Trạng thái                                                       |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| L-01 Đăng nhập: 3 vai trò, ô Ghi nhớ, lỗi theo mã, bắt đổi mật khẩu         | UI cũ (chỉ Trainee) → sửa ở L-UI-01                              |
+| L-02 Trang chủ: người dùng + vai trò, phiên bản, cập nhật, Launch, bài giao | UI cũ (dashboard giả) → làm lại L-UI-02                          |
+| P-01 Hồ sơ + đổi mật khẩu (kể cả bắt buộc lần đầu)                          | Chưa (L-UI-03)                                                   |
+| Kiểm tra / tải bản mô phỏng, đối chiếu SHA-256, bản bắt buộc khoá Launch    | Chưa (1.10, CB-3.2)                                              |
+| Mở Unity bằng **vé dùng một lần**, Launcher **luôn mở** + trạng thái + khay | Chưa (1.10, CB-3.2, L-UI-04, L-UI-05)                            |
+| Bài được giao / Kết quả / Thư viện xe 360° trên thanh bên                   | **Không thuộc Launcher** (Unity S-04, S-07, S-03) → ẩn ở L-UI-06 |
 
 ## 2. Công nghệ
 
@@ -131,6 +134,23 @@ components, shared ──╳──▶ features
 - CB-3.1: đăng nhập và Home dùng **dữ liệu giả** trong `authApi.ts` / `homeApi.ts` (ghi rõ cách thử lỗi trong file).
 - Việc cần quyền hệ thống (tải file, kiểm tra SHA-256, mở Unity, lưu token an toàn) → **command Rust** trong
   `src-tauri/src/commands/`, UI gọi `invoke()`. Không lưu token trong `localStorage`.
+
+### Đăng nhập, phiên, mở Unity (đã chốt — SRS v6.5, Backend task 1.21)
+
+- `POST /auth/login { username, password, client: "launcher", rememberMe }`. **Ghi nhớ** (mặc định tắt, BR-44): bật →
+  lưu refresh token vào **Windows Credential Manager** (command Rust); tắt → không lưu gì, đóng Launcher là đăng xuất.
+  Không bao giờ lưu mật khẩu. Quên mật khẩu: không tự khôi phục — Admin cấp mật khẩu tạm.
+- Access token 15 phút, refresh xoay vòng (`/auth/refresh` gửi `refreshToken` trong body), phiên tối đa 8 giờ (BR-02).
+  Sai 5 lần / 15 phút → `AUTH_ACCOUNT_LOCKED` (`lockedUntil`), đếm chung với Portal (BR-01).
+- **Một phiên Launcher / tài khoản** (BR-43): đăng nhập ở máy khác → máy cũ nhận 401 `AUTH_SESSION_REPLACED` → hiện
+  MSG-80, đóng Unity, về L-01.
+- **Mở Unity** (3.8.2): `POST /auth/launch-ticket` → chạy `AGVS.exe --launch-ticket=<vé> --api=<url> [--exercise] [--lang]`
+  (vé 60 giây, dùng 1 lần). **Không truyền access token qua dòng lệnh.** Chỉ 1 Unity mỗi Launcher (BR-03).
+- **Launcher luôn mở** khi Unity chạy (BR-42): thu xuống khay, nút X chỉ ẩn; đọc
+  `%LOCALAPPDATA%AGVSclient-status.json` (Unity ghi, không chứa token) để hiện trạng thái trên L-02 và tooltip khay.
+  Thoát / Đăng xuất khi đang có phiên → **MSG-79** → gửi tín hiệu đóng cửa sổ Unity (không kill) để Unity lưu phiên
+  ABORTED. Launcher crash → Unity chạy tiếp bằng token riêng.
+- Cập nhật: `GET /client/version` (`mandatory` → khoá Launch tới khi cài xong, BR-03), tải gói, đối chiếu SHA-256.
 - Thêm quyền Tauri: sửa `src-tauri/capabilities/default.json`, chỉ đúng quyền cần dùng, ghi lý do trong nhật ký.
 
 ## 8. Phong cách giao diện
