@@ -33,3 +33,8 @@ export function formatDateTime(iso: string): string {
     year: 'numeric',
   }).format(date);
 }
+
+/** Kích thước và tốc độ gói cập nhật, hiển thị theo MB. */
+export function formatMegabytes(bytes: number): string {
+  return `${formatDecimal(bytes / (1024 * 1024))} MB`;
+}

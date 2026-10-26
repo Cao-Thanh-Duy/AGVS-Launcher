@@ -5,12 +5,13 @@
 
 ## Trạng thái task Launcher
 
-| Task          | Nội dung                                                                            | Trạng thái | Ghi chú                                   |
-| ------------- | ----------------------------------------------------------------------------------- | ---------- | ----------------------------------------- |
-| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong    | 15/10 — chỉ UI + kiến trúc, dữ liệu giả   |
-| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | 🔄 Review  | UI + mock trên feature/L-UI-01-login (#8) |
-| L-UI-02…07    | UI Launcher: L-02, P-01, khay, thông báo, điều hướng, rà soát                       | ⏳ Chưa    | giao NQLanh (#9–#14)                      |
-| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | ⏳ Chưa    |                                           |
+| Task          | Nội dung                                                                            | Trạng thái  | Ghi chú                                  |
+| ------------- | ----------------------------------------------------------------------------------- | ----------- | ---------------------------------------- |
+| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong     | 15/10 — chỉ UI + kiến trúc, dữ liệu giả  |
+| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | ✅ Xong     | Đã merge vào develop (#16)               |
+| L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                        | 🔄 Đang làm | UI + mock trên feature/L-UI-02-home (#9) |
+| L-UI-03…07    | UI Launcher: P-01, khay, thông báo, điều hướng, rà soát                             | ⏳ Chưa     | giao NQLanh (#10–#14)                    |
+| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | ⏳ Chưa     |                                          |
 
 ## Đang mở
 
@@ -36,6 +37,24 @@
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-10-26 · L-UI-02 · Trang chủ L-02 theo SRS v6.5
+
+**Đã làm**: thay dashboard cũ bằng Home hiển thị tên, avatar, vai trò; phiên bản trên máy và bản phát hành; bài đang
+mở và hạn gần nhất chỉ cho học viên; thông điệp trình diễn/chạy thử cho Instructor và Training Manager; trạng thái
+Simulation Client; nút Vào mô phỏng, Kiểm tra cập nhật, Hồ sơ và Đăng xuất. Bỏ các thẻ phút luyện tập, thống kê và
+kịch bản gần đây không có trong L-02. Bổ sung điểm vào P-01 xem trước cho người dùng không bị bắt đổi mật khẩu.
+
+**Quyết định**: toàn bộ dữ liệu Home và chuyển trạng thái cập nhật là mock ở `features/home/api`; bản dev có bộ chọn
+trạng thái để xem đang kiểm tra, mới nhất, tùy chọn, bắt buộc, tải/hủy, SHA-256, cài, lỗi tải/checksum và chưa cài.
+Bản bắt buộc/chưa cài khóa nút Vào mô phỏng; bản tùy chọn lỗi tải vẫn có thể dùng bản đã cài. Không tải tệp, không
+gọi API hay command Rust; tích hợp thật thuộc 1.10 / CB-3.2. P-01 hoàn chỉnh thuộc L-UI-03.
+
+**Kiểm tra**: `npm run lint` và `npm run build` qua; xem trình duyệt ở 1280×800, 1280×720 và 1100×700; thử ba
+vai trò, các trạng thái cập nhật, khóa nút, hủy và hoàn tất tải giả lập, Hồ sơ và Đăng xuất. Chưa chạy
+`tauri:dev` vì không đổi Rust.
+
+**Ảnh hưởng Agent-Rules**: chỉ cập nhật trạng thái và nhật ký trong 03.
 
 ### 2026-10-26 · L-UI-01 · Màn đăng nhập L-01 theo SRS v6.5
 
