@@ -147,7 +147,7 @@ components, shared ──╳──▶ features
 - **Mở Unity** (3.8.2): `POST /auth/launch-ticket` → chạy `AGVS.exe --launch-ticket=<vé> --api=<url> [--exercise] [--lang]`
   (vé 60 giây, dùng 1 lần). **Không truyền access token qua dòng lệnh.** Chỉ 1 Unity mỗi Launcher (BR-03).
 - **Launcher luôn mở** khi Unity chạy (BR-42): thu xuống khay, nút X chỉ ẩn; đọc
-  `%LOCALAPPDATA%AGVSclient-status.json` (Unity ghi, không chứa token) để hiện trạng thái trên L-02 và tooltip khay.
+  `%LOCALAPPDATA%\AGVS\client-status.json` (Unity ghi, không chứa token) để hiện trạng thái trên L-02 và tooltip khay.
   Thoát / Đăng xuất khi đang có phiên → **MSG-79** → gửi tín hiệu đóng cửa sổ Unity (không kill) để Unity lưu phiên
   ABORTED. Launcher crash → Unity chạy tiếp bằng token riêng.
 - Cập nhật: `GET /client/version` (`mandatory` → khoá Launch tới khi cài xong, BR-03), tải gói, đối chiếu SHA-256.
