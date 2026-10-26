@@ -11,6 +11,7 @@ export function AppShell() {
   const navigate = useNavigate();
 
   if (!session) return <Navigate to={ROUTES.login} replace />;
+  if (session.user.mustChangePassword) return <Navigate to={ROUTES.profile} replace />;
 
   return (
     <div className="relative flex h-full overflow-hidden">

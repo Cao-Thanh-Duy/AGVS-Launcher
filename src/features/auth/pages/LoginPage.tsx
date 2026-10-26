@@ -15,7 +15,8 @@ export function LoginPage() {
   const { session, login } = useAuth();
   const navigate = useNavigate();
 
-  if (session) return <Navigate to={ROUTES.home} replace />;
+  if (session)
+    return <Navigate to={session.user.mustChangePassword ? ROUTES.profile : ROUTES.home} replace />;
 
   return (
     <div className="relative flex h-full">
@@ -66,23 +67,17 @@ export function LoginPage() {
       <section className="relative flex flex-1 flex-col px-10 pt-16 pb-8 lg:max-w-[560px] lg:px-14">
         <div className="m-auto w-full max-w-[400px] animate-in duration-700 fade-in-0 slide-in-from-bottom-4">
           <h1 className="text-3xl font-semibold tracking-tight">Đăng nhập</h1>
-          <p className="mt-2 mb-9 text-sm text-muted-foreground">
-            Dùng tài khoản do Instructor cấp để vào bài tập của bạn.
-          </p>
+          <p className="mt-2 mb-9 text-sm text-muted-foreground">Dùng tài khoản AGVS để vào mô phỏng.</p>
           <LoginForm
             onSuccess={(s) => {
               login(s);
-              void navigate(ROUTES.home, { replace: true });
+              void navigate(s.user.mustChangePassword ? ROUTES.profile : ROUTES.home, { replace: true });
             }}
           />
         </div>
 
         <footer className="flex items-center justify-between text-xs text-muted-foreground">
-          {/* Trạng thái máy chủ: giả lập — task sau đọc từ GET /health như AGVS_Web */}
-          <span className="flex items-center gap-2">
-            <span className="size-2 rounded-full bg-ok shadow-[0_0_0_3px_rgb(46_229_157/0.2)]" />
-            Máy chủ hoạt động
-          </span>
+          <span>AGVS · Mô phỏng đào tạo</span>
           <span className="font-mono">Launcher v{env.appVersion}</span>
         </footer>
       </section>

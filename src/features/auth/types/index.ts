@@ -1,13 +1,19 @@
-// Tạm định nghĩa tay cho tới khi có openapi.yaml chính thức (task 0.3) — khi đó lấy từ Schema<'...'> như AGVS_Web
+// UI dùng mock theo hợp đồng auth; task 1.10 sẽ nối API thật và quản lý token qua Rust.
 export interface LoginRequest {
   username: string;
   password: string;
+  rememberMe: boolean;
 }
 
+export type LauncherRole = 'Trainee' | 'Instructor' | 'Training Manager';
+
 export interface Session {
-  userId: string;
-  username: string;
-  fullName: string;
-  role: 'Trainee';
-  className: string;
+  user: {
+    id: string;
+    username: string;
+    fullName: string;
+    role: LauncherRole;
+    className?: string;
+    mustChangePassword: boolean;
+  };
 }

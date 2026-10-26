@@ -20,3 +20,16 @@ export function formatMinutes(total: number): string {
 export function formatDecimal(value: number): string {
   return value.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 }
+
+/** Thời điểm mở khóa tài khoản, ví dụ "10:30 26/10/2026". */
+export function formatDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(date);
+}
