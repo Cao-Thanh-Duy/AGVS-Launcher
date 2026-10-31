@@ -25,6 +25,7 @@
 
 ### Việc kỹ thuật còn treo
 
+- [ ] Launcher tự cập nhật: thay `agvs.example.com` trong `tauri.conf.json` bằng tên miền thật; khi có `launch_simulator`, chặn cài lúc Unity đang chạy.
 - [ ] **Máy dev chưa có Rust** → phần `src-tauri/` mới viết, CHƯA compile. Cài `winget install Rustlang.Rustup` +
       VS Build Tools (C++) rồi chạy `npm run tauri:dev` để kiểm tra cửa sổ thật, thanh tiêu đề tự vẽ, quyền.
 - [ ] Lưu phiên đăng nhập: hiện chỉ giữ trong bộ nhớ. Làm command Rust lưu refresh token vào Windows Credential
@@ -36,6 +37,15 @@
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-10-31 · 0.3 · Launcher tự cập nhật (SRS v6.6, BR-45, contract.5)
+
+**Đã làm**: `tauri-plugin-updater`, `tauri-plugin-process`; `createUpdaterArtifacts`; quyền `updater:default`, `process:allow-restart`;
+`features/launcher-update` hiện MSG-81, MSG-82 trước L-01; `checkLauncherUpdate` trong `shared/lib/tauri.ts`.
+**Quyết định** (Duy chốt 31/10): Launcher tự cập nhật; bản bắt buộc tự cài ngay, bản thường cho bỏ qua một lần.
+**Kiểm tra**: lint, build. Máy chưa có Rust nên `src-tauri/` CHƯA compile, luồng cập nhật thật chưa chạy.
+**Thay đổi hợp đồng API**: dùng `GET /launcher/update`.
+**Ảnh hưởng Agent-Rules**: 01 §1, §2, §7; 03.
 
 ### 2026-10-26 · L-UI-01 · Màn đăng nhập L-01 theo SRS v6.5
 

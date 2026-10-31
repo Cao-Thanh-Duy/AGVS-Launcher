@@ -18,13 +18,13 @@
 
 AGVS (Airport Ground Vehicle Simulation System) — mô phỏng đào tạo xe **BLISS-FOX F16D** (kéo đẩy tàu bay dùng
 towbar) và **BLISS-FOX F4D** (xe đầu kéo). 5 sản phẩm: Unity client · **Launcher (repo này)** · Web · Backend
-ASP.NET Core · CSDL PostgreSQL. Nguồn nghiệp vụ: **SRS v6.5** (3.2.1, 3.2.2, 3.8.1, 3.8.2; Table 6 L-01, L-02, P-01;
-BR-01–03, BR-05, BR-42–44); hợp đồng API chuẩn: **`AGVS-Backend/docs/api/openapi.yaml`** (contract.4).
+ASP.NET Core · CSDL PostgreSQL. Nguồn nghiệp vụ: **SRS v6.6** (3.2.1, 3.2.2, 3.8.1, 3.8.2; Table 6 L-01, L-02, P-01;
+BR-01–03, BR-05, BR-42–45); hợp đồng API chuẩn: **`AGVS-Backend/docs/api/openapi.yaml`** (contract.5).
 
 Launcher là **cửa vào Simulation Client** cho **Trainee, Instructor, Training Manager** (CLIENT_ACCESS); Admin dùng
 Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 
-| Việc (theo SRS v6.5)                                                        | Trạng thái                                                       |
+| Việc (theo SRS v6.6)                                                        | Trạng thái                                                       |
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | L-01 Đăng nhập: 3 vai trò, ô Ghi nhớ, lỗi theo mã, bắt đổi mật khẩu         | UI cũ (chỉ Trainee) → sửa ở L-UI-01                              |
 | L-02 Trang chủ: người dùng + vai trò, phiên bản, cập nhật, Launch, bài giao | UI cũ (dashboard giả) → làm lại L-UI-02                          |
@@ -46,6 +46,7 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 | Server state  | TanStack Query 5                                                        | Mọi lấy dữ liệu qua `useQuery`/`useMutation`                    |
 | HTTP          | axios — instance duy nhất `src/api/client.ts`                           | Giống AGVS_Web                                                  |
 | Font          | Be Vietnam Pro, JetBrains Mono — self-host `@fontsource`                | Không dùng CDN (app phải chạy offline)                          |
+| Tự cập nhật   | `tauri-plugin-updater`, `tauri-plugin-process`                          | Launcher tự cập nhật từ gói ký (BR-45)                          |
 | Chất lượng    | ESLint 10 (flat), Prettier 3 + `prettier-plugin-tailwindcss`, husky     | pre-commit: lint-staged; pre-push: chặn `main` + lint/typecheck |
 
 Thêm thư viện mới: phải có lý do, ghi vào bảng trên + nhật ký PROGRESS. Thêm component shadcn: viết vào
@@ -151,6 +152,10 @@ components, shared ──╳──▶ features
   Thoát / Đăng xuất khi đang có phiên → **MSG-79** → gửi tín hiệu đóng cửa sổ Unity (không kill) để Unity lưu phiên
   ABORTED. Launcher crash → Unity chạy tiếp bằng token riêng.
 - Cập nhật: `GET /client/version` (`mandatory` → khoá Launch tới khi cài xong, BR-03), tải gói, đối chiếu SHA-256.
+- **Launcher tự cập nhật** (BR-45): `features/launcher-update` gọi `checkLauncherUpdate()` lúc khởi động, trước L-01; plugin hỏi
+  `GET /launcher/update` và kiểm tra chữ ký bằng `plugins.updater.pubkey`. Bản `mandatory` phải cài xong mới đăng nhập; bản thường bỏ
+  qua được một lần. Không cài khi Unity đang chạy. `npm run tauri:build` cần `TAURI_SIGNING_PRIVATE_KEY` và
+  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; **private key không bao giờ vào repo**. Mất key thì máy đã cài không nhận bản mới nữa.
 - Thêm quyền Tauri: sửa `src-tauri/capabilities/default.json`, chỉ đúng quyền cần dùng, ghi lý do trong nhật ký.
 
 ## 8. Phong cách giao diện
