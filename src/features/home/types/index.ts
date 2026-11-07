@@ -1,38 +1,33 @@
-// Tạm định nghĩa tay cho tới khi có openapi.yaml chính thức (task 0.3)
-export type Condition = 'day' | 'night' | 'clear' | 'rain' | 'fog';
-
-export interface NextExercise {
-  id: string;
-  title: string;
-  /** Mô tả tuyến/vị trí, vd. "Vị trí 12 → đường lăn A" */
-  route: string;
-  vehicle: string;
-  conditions: Condition[];
-  /** ISO date */
-  dueAt: string;
-  assignedBy: string;
-}
-
-export interface DayActivity {
-  /** Nhãn ngắn T2…CN */
-  day: string;
-  minutes: number;
-  isToday: boolean;
-}
-
-export interface RecentScenario {
-  id: string;
-  title: string;
-  image: string;
-  score: number;
-  passed: boolean;
-}
+export type UpdateStage =
+  | 'checking'
+  | 'up-to-date'
+  | 'optional'
+  | 'mandatory'
+  | 'downloading'
+  | 'verifying'
+  | 'installing'
+  | 'download-error'
+  | 'checksum-error'
+  | 'not-installed';
 
 export interface HomeOverview {
-  trainee: { fullName: string; className: string };
-  simulator: { version: string; upToDate: boolean };
-  next: NextExercise;
-  week: DayActivity[];
-  stats: { averageScore: number; scoreDelta: number; passed: number; assigned: number; hours: number };
-  recent: RecentScenario[];
+  installedVersion: string | null;
+  publishedVersion: string;
+  packageSizeBytes: number;
+  assignments: {
+    openCount: number;
+    nearest: { title: string; className: string; dueAt: string } | null;
+  };
+}
+
+export interface UpdatePreview {
+  stage: UpdateStage;
+  releaseMandatory: boolean;
+  installedVersion: string | null;
+  downloadedBytes: number;
+  speedBytesPerSecond: number;
+  setPreviewStage: (stage: UpdateStage) => void;
+  checkForUpdates: () => void;
+  startDownload: () => void;
+  cancelDownload: () => void;
 }
