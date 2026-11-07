@@ -18,13 +18,14 @@
 
 AGVS (Airport Ground Vehicle Simulation System) — mô phỏng đào tạo xe **BLISS-FOX F16D** (kéo đẩy tàu bay dùng
 towbar) và **BLISS-FOX F4D** (xe đầu kéo). 5 sản phẩm: Unity client · **Launcher (repo này)** · Web · Backend
-ASP.NET Core · CSDL PostgreSQL. Nguồn nghiệp vụ: **SRS v6.6** (3.2.1, 3.2.2, 3.8.1, 3.8.2; Table 6 L-01, L-02, P-01;
-BR-01–03, BR-05, BR-42–45); hợp đồng API chuẩn: **`AGVS-Backend/docs/api/openapi.yaml`** (contract.5).
+ASP.NET Core · CSDL PostgreSQL. Nguồn nghiệp vụ: **baseline v7.0** chốt với GVHD 07/11/2026 — phiếu đăng ký v7.0, SRS v7.0, SDD v7.0, Use case v7.0 (49 UC), ERD v7.0
+(bản sao PDF + text + sơ đồ: `AGVS-Backend/docs/reports`, `AGVS-Backend/docs/diagrams`; bản gốc `AGVS_Material/Materials/Report_Main`) — phần của Launcher: SRS 3.2.1, 3.2.2, 3.8.1, 3.8.2; Table 6 L-01, L-02, P-01;
+BR-01–03, BR-05, BR-42–45; hợp đồng API chuẩn: **`AGVS-Backend/docs/api/openapi.yaml`** (contract.6).
 
 Launcher là **cửa vào Simulation Client** cho **Trainee, Instructor, Training Manager** (CLIENT_ACCESS); Admin dùng
 Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 
-| Việc (theo SRS v6.6)                                                        | Trạng thái                                                       |
+| Việc (theo SRS v7.0)                                                        | Trạng thái                                                       |
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | L-01 Đăng nhập: 3 vai trò, ô Ghi nhớ, lỗi theo mã, bắt đổi mật khẩu         | UI cũ (chỉ Trainee) → sửa ở L-UI-01                              |
 | L-02 Trang chủ: người dùng + vai trò, phiên bản, cập nhật, Launch, bài giao | UI cũ (dashboard giả) → làm lại L-UI-02                          |

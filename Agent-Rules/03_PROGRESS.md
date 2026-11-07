@@ -39,6 +39,14 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-07 · 0.4 · Agent-Rules khớp baseline v7.0
+
+**Đã làm**: 01 §1 nguồn nghiệp vụ v7.0 + contract.6. Launcher không đổi hành vi.
+**Quyết định** (Duy chốt 07/11): bài duyệt xong là READY; Training Manager publish thành PUBLISHED (thư viện luyện tập, không cần vào lớp) hoặc withdraw về READY (UC-49).
+**Kiểm tra**: chỉ đổi tài liệu.
+**Thay đổi hợp đồng API**: dùng contract.6.
+**Ảnh hưởng Agent-Rules**: 01 §1; 03.
+
 ### 2026-10-31 · 0.3 · Launcher tự cập nhật (SRS v6.6, BR-45, contract.5)
 
 **Đã làm**: `tauri-plugin-updater`, `tauri-plugin-process`; `createUpdaterArtifacts`; quyền `updater:default`, `process:allow-restart`;
