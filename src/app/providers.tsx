@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthProvider } from '@/features/auth';
+import { LauncherUpdateGate } from '@/features/launcher-update';
 
 export function AppProviders({ children }: { children: ReactNode }) {
   // useState để QueryClient không bị tạo lại khi HMR/re-render
@@ -12,7 +13,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <TooltipProvider>{children}</TooltipProvider>
+        <TooltipProvider>
+          <LauncherUpdateGate>{children}</LauncherUpdateGate>
+        </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>
   );
