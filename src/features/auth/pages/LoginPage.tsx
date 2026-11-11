@@ -1,4 +1,4 @@
-import { Navigate, useNavigate } from 'react-router';
+import { Navigate } from 'react-router';
 
 import { TitleBar } from '@/components/layout/TitleBar';
 import { Badge } from '@/components/ui/badge';
@@ -12,8 +12,7 @@ import { useAuth } from '../hooks/authContext';
 
 /** Màn đăng nhập: trái ảnh sân đỗ + thông điệp, phải biểu mẫu. Đã đăng nhập → vào Home. */
 export function LoginPage() {
-  const { session, login } = useAuth();
-  const navigate = useNavigate();
+  const { session, restoring } = useAuth();
 
   if (session)
     return <Navigate to={session.user.mustChangePassword ? ROUTES.profile : ROUTES.home} replace />;
@@ -68,12 +67,13 @@ export function LoginPage() {
         <div className="m-auto w-full max-w-[400px] animate-in duration-700 fade-in-0 slide-in-from-bottom-4">
           <h1 className="text-3xl font-semibold tracking-tight">Đăng nhập</h1>
           <p className="mt-2 mb-9 text-sm text-muted-foreground">Dùng tài khoản AGVS để vào mô phỏng.</p>
-          <LoginForm
-            onSuccess={(s) => {
-              login(s);
-              void navigate(s.user.mustChangePassword ? ROUTES.profile : ROUTES.home, { replace: true });
-            }}
-          />
+          {restoring ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Đang kiểm tra phiên đăng nhập…
+            </p>
+          ) : (
+            <LoginForm />
+          )}
         </div>
 
         <footer className="flex items-center justify-between text-xs text-muted-foreground">

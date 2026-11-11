@@ -1,5 +1,5 @@
 import { Eye, EyeOff, LoaderCircle, TriangleAlert } from 'lucide-react';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 
 import { toApiError, type ApiError } from '@/api/client';
 import { Button } from '@/components/ui/button';
@@ -8,8 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatDateTime } from '@/shared/lib/format';
 
-import { useLogin } from '../api/authApi';
-import type { Session } from '../types';
+import { useAuth } from '../hooks/authContext';
 
 // Lỗi hiển thị theo mã (Agent-Rules/01 §7), ngay dưới biểu mẫu.
 const ERROR_TEXT: Record<string, string> = {
@@ -18,44 +17,64 @@ const ERROR_TEXT: Record<string, string> = {
   AUTH_ROLE_NOT_ALLOWED: 'Vai trò này dùng Web Portal (MSG-30).',
   RATE_LIMITED: 'Thử quá nhiều lần, đợi 1 phút rồi thử lại.',
 };
-const NETWORK_ERROR = 'Không kết nối được máy chủ — kiểm tra mạng rồi thử lại.';
+const NETWORK_ERROR = 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại. (MSG-19)';
 const UNKNOWN_ERROR = 'Không thể đăng nhập lúc này. Vui lòng thử lại.';
+const RETRY_DELAY_MS = 5_000;
 
-function errorMessage(error: ApiError | null): string {
-  if (!error) return NETWORK_ERROR;
-  if (error.code === 'AUTH_ACCOUNT_LOCKED') {
-    return error.lockedUntil
-      ? `Tài khoản tạm khóa đến ${formatDateTime(error.lockedUntil)} (MSG-03). Vui lòng thử lại sau.`
-      : 'Tài khoản tạm khóa (MSG-03). Vui lòng thử lại sau.';
-  }
-  return ERROR_TEXT[error.code] ?? UNKNOWN_ERROR;
+function networkUnavailable(error: ApiError) {
+  return error.code === 'AUTH_OFFLINE' || error.code === 'AUTH_UNAVAILABLE' || error.status === 503;
 }
 
-export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void }) {
+function errorMessage(error: ApiError): string {
+  if (networkUnavailable(error)) return NETWORK_ERROR;
+  if (error.code === 'AUTH_ACCOUNT_LOCKED') {
+    const lockedUntil = error.details.find(({ field }) => field === 'lockedUntil')?.message;
+    return lockedUntil && Number.isFinite(Date.parse(lockedUntil))
+      ? `Tài khoản tạm khóa đến ${formatDateTime(lockedUntil)} (MSG-03). Vui lòng thử lại sau.`
+      : 'Tài khoản tạm khóa (MSG-03). Vui lòng thử lại sau.';
+  }
+  return ERROR_TEXT[error.code] ?? error.message;
+}
+
+export function LoginForm() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const login = useLogin();
+  const { login } = useAuth();
+  const [pending, setPending] = useState(false);
+  const [cooldown, setCooldown] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
   const ids = { user: useId(), pass: useId(), remember: useId(), error: useId() };
 
-  const apiError = login.isError ? toApiError(login.error) : null;
-  const errorText = login.isError ? errorMessage(apiError) : null;
-  const canSubmit = username.trim() !== '' && password !== '' && !login.isPending;
+  const errorText = error ? errorMessage(error) : null;
+  const canSubmit = username.trim() !== '' && password !== '' && !pending && !cooldown;
 
-  const submit = (e: FormEvent) => {
+  useEffect(() => {
+    if (!cooldown) return;
+    const timer = window.setTimeout(() => setCooldown(false), RETRY_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
-    login.mutate(
-      { username: username.trim(), password, rememberMe: remember },
-      {
-        onSuccess,
-      },
-    );
+    setPending(true);
+    setError(null);
+    try {
+      await login({ username: username.trim(), password, rememberMe: remember });
+    } catch (failure) {
+      const apiError = toApiError(failure) ?? { code: 'UNKNOWN', message: UNKNOWN_ERROR, details: [] };
+      if (apiError.code === 'AUTH_INVALID') setPassword('');
+      if (networkUnavailable(apiError)) setCooldown(true);
+      setError(apiError);
+    } finally {
+      setPending(false);
+    }
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-5" noValidate>
       <div className="flex flex-col gap-2.5">
         <Label htmlFor={ids.user}>Tên đăng nhập</Label>
         <Input
@@ -66,10 +85,10 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
           value={username}
           onChange={(e) => {
             setUsername(e.target.value);
-            login.reset();
+            setError(null);
           }}
-          disabled={login.isPending}
-          aria-invalid={apiError?.code === 'AUTH_INVALID' || undefined}
+          disabled={pending}
+          aria-invalid={error?.code === 'AUTH_INVALID' || undefined}
           aria-describedby={errorText ? ids.error : undefined}
         />
       </div>
@@ -86,15 +105,15 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
-              login.reset();
+              setError(null);
             }}
-            disabled={login.isPending}
-            aria-invalid={apiError?.code === 'AUTH_INVALID' || undefined}
+            disabled={pending}
+            aria-invalid={error?.code === 'AUTH_INVALID' || undefined}
             aria-describedby={errorText ? ids.error : undefined}
           />
           <button
             type="button"
-            disabled={login.isPending}
+            disabled={pending}
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
             aria-pressed={showPassword}
@@ -110,7 +129,7 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
           <Checkbox
             id={ids.remember}
             checked={remember}
-            disabled={login.isPending}
+            disabled={pending}
             onCheckedChange={(v) => setRemember(v === true)}
           />
           <Label htmlFor={ids.remember} className="font-normal">
@@ -125,7 +144,7 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
       </p>
 
       <Button type="submit" size="lg" className="mt-1 w-full" disabled={!canSubmit}>
-        {login.isPending ? (
+        {pending ? (
           <>
             <LoaderCircle className="animate-spin" />
             Đang đăng nhập…

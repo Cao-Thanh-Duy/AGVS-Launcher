@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth, type Session } from '@/features/auth';
+import { ROLE_LABEL, useAuth, type Session } from '@/features/auth';
 import { MEDIA } from '@/shared/constants/media';
 import { ROUTES } from '@/shared/constants/routes';
 import { formatDateTime } from '@/shared/lib/format';
@@ -29,19 +29,13 @@ const PREVIEW_STAGES: { value: UpdateStage; label: string }[] = [
   { value: 'not-installed', label: 'Chưa cài' },
 ];
 
-const ROLE_LABEL = {
-  Trainee: 'Học viên',
-  Instructor: 'Giảng viên',
-  'Training Manager': 'Quản lý đào tạo',
-} as const;
-
 function initialsOf(fullName: string) {
   const parts = fullName.trim().split(/\s+/);
   return ((parts.at(-2)?.[0] ?? '') + (parts.at(-1)?.[0] ?? '')).toUpperCase();
 }
 
 export function HomePage() {
-  const { session, logout } = useAuth();
+  const { session, logout, loggingOut } = useAuth();
   const navigate = useNavigate();
   const { data, isPending, isError, refetch } = useHomeOverview();
 
@@ -77,10 +71,8 @@ export function HomePage() {
       overview={data}
       user={session.user}
       onProfile={() => void navigate(ROUTES.profile)}
-      onLogout={() => {
-        logout();
-        void navigate(ROUTES.login, { replace: true });
-      }}
+      onLogout={logout}
+      loggingOut={loggingOut}
     />
   );
 }
@@ -90,11 +82,13 @@ function HomeContent({
   user,
   onProfile,
   onLogout,
+  loggingOut,
 }: {
   overview: HomeOverview;
   user: Session['user'];
   onProfile: () => void;
   onLogout: () => void;
+  loggingOut: boolean;
 }) {
   const update = useUpdatePreview(overview);
   const [clientStage, setClientStage] = useState<ClientStage>('closed');
@@ -154,7 +148,7 @@ function HomeContent({
             <Button type="button" variant="secondary" size="sm" onClick={onProfile}>
               <UserRound /> Hồ sơ
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={onLogout}>
+            <Button type="button" variant="ghost" size="sm" onClick={onLogout} disabled={loggingOut}>
               <LogOut /> Đăng xuất
             </Button>
           </div>
@@ -172,7 +166,7 @@ function HomeContent({
                 vào mô phỏng.
               </h1>
               <p className="mt-4 max-w-md text-sm leading-6 text-foreground/75">
-                {user.role === 'Trainee'
+                {user.role === 'TRAINEE'
                   ? 'Tiếp tục các bài tập được giao và luyện tập trong Simulation Client.'
                   : 'Mở mô phỏng để trình diễn hoặc chạy thử bài của bạn.'}
               </p>
@@ -198,7 +192,7 @@ function HomeContent({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl border border-white/10 bg-card/75 p-4 backdrop-blur-md">
-                {user.role === 'Trainee' ? (
+                {user.role === 'TRAINEE' ? (
                   <>
                     <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                       BÀI ĐƯỢC GIAO
