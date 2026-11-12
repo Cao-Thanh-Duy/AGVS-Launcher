@@ -4,7 +4,6 @@ import { NavLink, useMatch } from 'react-router';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ROUTES } from '@/shared/constants/routes';
 import {
-  AgvsLogo,
   AssignmentIcon,
   LogoutIcon,
   ScoreIcon,
@@ -23,18 +22,14 @@ const MAIN_NAV: { to: string; label: string; icon: Icon }[] = [
   { to: ROUTES.vehicles, label: 'Thư viện xe 360°', icon: Vehicle360Icon },
 ];
 
-/** Thanh icon dọc bên trái: logo, nhóm điều hướng chính trong viên kính, cài đặt + đăng xuất ở đáy. */
-export function IconRail({ onLogout }: { onLogout: () => void }) {
+/** Thanh điều hướng dọc trên desktop, chuyển xuống đáy khi cửa sổ hẹp. */
+export function IconRail({ onLogout, loggingOut }: { onLogout: () => void; loggingOut: boolean }) {
   return (
     <nav
       aria-label="Điều hướng chính"
-      className="relative z-10 flex w-[84px] shrink-0 flex-col items-center gap-6 bg-rail/90 py-5"
+      className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5 launcher-glass lg:top-1/2 lg:right-auto lg:bottom-auto lg:left-6 lg:translate-x-0 lg:-translate-y-1/2 lg:flex-col"
     >
-      <div className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-white/10 to-white/[0.02] text-2xl text-brand shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]">
-        <AgvsLogo />
-      </div>
-
-      <ul className="mt-8 flex flex-col items-center gap-2 rounded-full border border-white/[0.06] bg-white/[0.03] p-1.5">
+      <ul className="flex items-center gap-1 lg:flex-col">
         {MAIN_NAV.map((item) => (
           <li key={item.to}>
             <RailLink {...item} />
@@ -42,16 +37,16 @@ export function IconRail({ onLogout }: { onLogout: () => void }) {
         ))}
       </ul>
 
-      <div className="mt-auto flex flex-col items-center gap-2">
+      <div className="flex items-center gap-1 border-l pl-1 lg:flex-col lg:border-t lg:border-l-0 lg:pt-1 lg:pl-0">
         <RailLink to={ROUTES.settings} label="Cài đặt" icon={SettingsIcon} />
-        <RailButton label="Đăng xuất" icon={LogoutIcon} onClick={onLogout} />
+        <RailButton label="Đăng xuất" icon={LogoutIcon} onClick={onLogout} disabled={loggingOut} />
       </div>
     </nav>
   );
 }
 
 const itemClass =
-  'relative grid size-12 place-items-center rounded-full text-[1.375rem] text-foreground/55 transition-[background,color,transform] duration-200 hover:bg-white/[0.06] hover:text-foreground active:scale-95';
+  'relative grid size-10 place-items-center rounded-full text-lg text-muted-foreground transition-[background,color,transform] duration-200 hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-95 sm:size-11';
 
 function RailLink({ to, label, icon: Icon }: { to: string; label: string; icon: Icon }) {
   const isActive = useMatch({ path: to, end: false }) !== null;
@@ -65,26 +60,36 @@ function RailLink({ to, label, icon: Icon }: { to: string; label: string; icon: 
           className={cn(
             itemClass,
             isActive &&
-              'bg-white text-background shadow-[0_8px_24px_-8px_rgb(255_255_255/0.45)] hover:bg-white hover:text-background',
+              'bg-primary text-primary-foreground hover:bg-foreground hover:text-primary-foreground',
           )}
         >
           <Icon />
         </NavLink>
       </TooltipTrigger>
-      <TooltipContent side="right">{label}</TooltipContent>
+      <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
   );
 }
 
-function RailButton({ label, icon: Icon, onClick }: { label: string; icon: Icon; onClick: () => void }) {
+function RailButton({
+  label,
+  icon: Icon,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  icon: Icon;
+  onClick: () => void;
+  disabled: boolean;
+}) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button type="button" aria-label={label} onClick={onClick} className={itemClass}>
+        <button type="button" aria-label={label} onClick={onClick} className={itemClass} disabled={disabled}>
           <Icon />
         </button>
       </TooltipTrigger>
-      <TooltipContent side="right">{label}</TooltipContent>
+      <TooltipContent side="top">{label}</TooltipContent>
     </Tooltip>
   );
 }

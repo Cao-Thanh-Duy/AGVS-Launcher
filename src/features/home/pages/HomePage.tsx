@@ -1,13 +1,9 @@
-import { ArrowRight, LogOut, Play, Settings2, UserRound } from 'lucide-react';
+import { Activity, ClipboardList, LoaderCircle, Play, Settings2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
 
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ROLE_LABEL, useAuth, type Session } from '@/features/auth';
-import { MEDIA } from '@/shared/constants/media';
-import { ROUTES } from '@/shared/constants/routes';
+import { useAuth, type Session } from '@/features/auth';
 import { formatDateTime } from '@/shared/lib/format';
 
 import { useHomeOverview, useUpdatePreview } from '../api/homeApi';
@@ -29,75 +25,54 @@ const PREVIEW_STAGES: { value: UpdateStage; label: string }[] = [
   { value: 'not-installed', label: 'Chưa cài' },
 ];
 
-function initialsOf(fullName: string) {
-  const parts = fullName.trim().split(/\s+/);
-  return ((parts.at(-2)?.[0] ?? '') + (parts.at(-1)?.[0] ?? '')).toUpperCase();
-}
-
 export function HomePage() {
-  const { session, logout, loggingOut } = useAuth();
-  const navigate = useNavigate();
+  const { session } = useAuth();
   const { data, isPending, isError, refetch } = useHomeOverview();
 
   if (!session) return null;
 
   if (isPending) {
     return (
-      <div className="flex h-full flex-col gap-6 px-8 pt-16" aria-busy="true" aria-label="Đang tải trang chủ">
-        <Skeleton className="h-12 w-72" />
-        <div className="grid min-h-0 flex-1 grid-cols-2 gap-6">
-          <Skeleton className="rounded-3xl" />
-          <Skeleton className="rounded-3xl" />
-        </div>
+      <div
+        className="mx-auto flex h-full max-w-6xl flex-col gap-5 px-5 pt-8 sm:px-8 lg:flex-row lg:justify-between lg:pt-20"
+        aria-busy="true"
+        aria-label="Đang tải trang chủ"
+      >
+        <Skeleton className="h-32 w-full max-w-sm rounded-3xl" />
+        <Skeleton className="h-72 w-full max-w-sm rounded-3xl" />
       </div>
     );
   }
 
   if (isError || !data) {
     return (
-      <div className="flex h-full items-center justify-center px-8">
-        <p role="alert" className="text-sm text-muted-foreground">
-          Không tải được trang chủ.{' '}
-          <button type="button" className="text-foreground underline" onClick={() => void refetch()}>
+      <div className="grid h-full place-items-center p-5">
+        <div className="space-y-4 rounded-3xl p-6 text-center launcher-glass">
+          <p role="alert" className="text-sm">
+            Không tải được trang chủ.
+          </p>
+          <Button type="button" variant="glass" onClick={() => void refetch()}>
             Thử lại
-          </button>
-        </p>
+          </Button>
+        </div>
       </div>
     );
   }
 
-  return (
-    <HomeContent
-      overview={data}
-      user={session.user}
-      onProfile={() => void navigate(ROUTES.profile)}
-      onLogout={logout}
-      loggingOut={loggingOut}
-    />
-  );
+  return <HomeContent overview={data} role={session.user.role} />;
 }
 
-function HomeContent({
-  overview,
-  user,
-  onProfile,
-  onLogout,
-  loggingOut,
-}: {
-  overview: HomeOverview;
-  user: Session['user'];
-  onProfile: () => void;
-  onLogout: () => void;
-  loggingOut: boolean;
-}) {
+function HomeContent({ overview, role }: { overview: HomeOverview; role: Session['user']['role'] }) {
   const update = useUpdatePreview(overview);
   const [clientStage, setClientStage] = useState<ClientStage>('closed');
   const busyUpdate = ['checking', 'downloading', 'verifying', 'installing'].includes(update.stage);
+  const failedMandatory =
+    update.releaseMandatory && (update.stage === 'download-error' || update.stage === 'checksum-error');
   const launchBlocked =
     busyUpdate ||
     update.installedVersion === null ||
     update.stage === 'mandatory' ||
-    (update.releaseMandatory && ['download-error', 'checksum-error'].includes(update.stage)) ||
+    failedMandatory ||
     clientStage !== 'closed';
 
   useEffect(() => {
@@ -107,174 +82,153 @@ function HomeContent({
   }, [clientStage]);
 
   let launchHint = 'Bản mô phỏng trên máy đã sẵn sàng.';
-  if (update.installedVersion === null) launchHint = 'Cần cài bản mô phỏng trên máy trước.';
+  if (clientStage === 'launching') launchHint = 'Đang chờ Simulation Client mở trên máy.';
+  else if (clientStage === 'running') launchHint = 'Huấn luyện · Đẩy lùi A320 · Bước 2/5';
+  else if (update.installedVersion === null) launchHint = 'Cần cài bản mô phỏng trên máy trước.';
   else if (update.stage === 'mandatory') launchHint = 'Bản cập nhật bắt buộc chưa được cài.';
   else if (busyUpdate) launchHint = 'Hãy đợi kiểm tra hoặc cập nhật hoàn tất.';
-  else if (
-    update.releaseMandatory &&
-    (update.stage === 'download-error' || update.stage === 'checksum-error')
-  )
-    launchHint = 'Cập nhật chưa hoàn tất. Hãy thử lại.';
-  else if (clientStage === 'launching') launchHint = 'Đang chờ Simulation Client mở trên máy.';
-  else if (clientStage === 'running') launchHint = 'Chỉ mở một phiên mô phỏng tại một thời điểm.';
+  else if (failedMandatory) launchHint = 'Cập nhật chưa hoàn tất. Hãy thử lại.';
 
   return (
-    <div className="h-full overflow-y-auto px-4 pt-10 pb-4">
-      <div className="relative isolate mx-auto flex min-h-[600px] max-w-[1500px] flex-col overflow-hidden rounded-[2rem] border border-white/[0.06] bg-background">
-        <img
-          src={MEDIA.nextExercise}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 size-full animate-[kenburns_30s_ease-in-out_infinite_alternate] object-cover object-center opacity-70"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background/95 via-background/85 to-background/70" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-background/95 via-transparent to-background/45" />
-
-        <header className="flex flex-wrap items-center justify-between gap-3 px-7 pt-5">
-          <div>
-            <p className="text-xs font-semibold tracking-[0.2em] text-brand uppercase">AGVS · Launcher</p>
-            <p className="mt-1 text-sm text-muted-foreground">Trang chủ mô phỏng</p>
+    <div className="h-full launcher-scroll overflow-y-auto">
+      <div className="mx-auto grid w-full max-w-6xl gap-4 px-5 pt-5 pb-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(21rem,25rem)] lg:gap-8 lg:pt-15 lg:pr-12 lg:pb-8">
+        <section
+          aria-labelledby="simulation-heading"
+          className="flex min-h-70 flex-col items-start lg:min-h-124 lg:pt-7"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-background/20 px-3 py-1.5 text-xs text-foreground backdrop-blur-md">
+              <span
+                className={
+                  clientStage === 'running' ? 'size-1.5 rounded-full bg-ok' : 'size-1.5 rounded-full bg-brand'
+                }
+              />
+              {clientStage === 'running' ? 'Đang chạy' : clientStage === 'launching' ? 'Đang mở' : 'Chưa mở'}
+            </p>
+            <span className="text-xs tracking-widest text-brand">BLISS-FOX F16D</span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="mr-2 flex items-center gap-3">
-              <div className="text-right leading-tight">
-                <strong className="block text-sm">{user.fullName}</strong>
-                <span className="text-xs text-muted-foreground">{ROLE_LABEL[user.role]}</span>
-              </div>
-              <Avatar className="size-10 ring-1 ring-white/15">
-                <AvatarFallback>{initialsOf(user.fullName)}</AvatarFallback>
-              </Avatar>
-            </div>
-            <Button type="button" variant="secondary" size="sm" onClick={onProfile}>
-              <UserRound /> Hồ sơ
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={onLogout} disabled={loggingOut}>
-              <LogOut /> Đăng xuất
-            </Button>
-          </div>
-        </header>
-
-        <div className="grid flex-1 gap-5 px-7 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(360px,0.88fr)]">
-          <div className="flex min-w-0 flex-col justify-between gap-4">
-            <section className="max-w-xl pt-2">
-              <span className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand">
-                <span className="size-1.5 rounded-full bg-brand" /> MÔ PHỎNG PHƯƠNG TIỆN MẶT ĐẤT
+          <h1
+            id="simulation-heading"
+            className="mt-4 max-w-lg text-4xl leading-tight font-medium tracking-tight text-balance sm:text-5xl lg:text-6xl"
+          >
+            Sân đỗ mô phỏng
+          </h1>
+          <button
+            type="button"
+            disabled={launchBlocked}
+            aria-labelledby="launch-action"
+            aria-describedby="launch-hint"
+            onClick={() => setClientStage('launching')}
+            className="group mt-5 inline-flex max-w-full items-center gap-3 rounded-full py-1.5 pr-4 pl-1.5 text-left launcher-glass transition-colors hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed lg:mt-7"
+          >
+            <span
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground transition-transform group-active:scale-95 group-disabled:bg-foreground/15 group-disabled:text-foreground lg:size-14"
+              aria-hidden="true"
+            >
+              {clientStage === 'launching' ? (
+                <LoaderCircle className="size-5 animate-spin" />
+              ) : clientStage === 'running' ? (
+                <Activity className="size-5" />
+              ) : (
+                <Play className="ml-0.5 size-5" />
+              )}
+            </span>
+            <span className="min-w-0">
+              <span id="launch-action" className="block text-sm font-semibold">
+                {clientStage === 'launching'
+                  ? 'Đang mở mô phỏng…'
+                  : clientStage === 'running'
+                    ? 'Mô phỏng đang chạy'
+                    : 'Vào mô phỏng'}
               </span>
-              <h1 className="mt-4 text-5xl leading-[0.98] font-bold tracking-tight uppercase xl:text-6xl">
-                Sẵn sàng
-                <br />
-                vào mô phỏng.
-              </h1>
-              <p className="mt-4 max-w-md text-sm leading-6 text-foreground/75">
-                {user.role === 'TRAINEE'
-                  ? 'Tiếp tục các bài tập được giao và luyện tập trong Simulation Client.'
-                  : 'Mở mô phỏng để trình diễn hoặc chạy thử bài của bạn.'}
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
+              <span id="launch-hint" className="mt-0.5 block text-xs leading-4 text-muted-foreground">
+                {launchHint}
+              </span>
+            </span>
+          </button>
+        </section>
+
+        <div className="flex min-w-0 flex-col gap-3">
+          <UpdateStatusCard overview={overview} update={update} />
+          <ExerciseSummary role={role} assignments={overview.assignments} />
+
+          {import.meta.env.DEV && (
+            <details className="self-end text-xs text-muted-foreground">
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full px-3 py-2 transition-colors hover:bg-foreground/10 hover:text-foreground [&::-webkit-details-marker]:hidden">
+                <Settings2 className="size-3.5" aria-hidden="true" /> Thử trạng thái
+              </summary>
+              <div className="mt-1 flex max-w-full flex-wrap items-center gap-2 rounded-2xl p-3 launcher-glass">
+                <label htmlFor="update-preview">Cập nhật</label>
+                <select
+                  id="update-preview"
+                  value={update.stage}
+                  onChange={(event) => update.setPreviewStage(event.target.value as UpdateStage)}
+                  className="min-w-0 rounded-full border border-input bg-card px-2 py-1 text-foreground"
+                >
+                  {PREVIEW_STAGES.map((item) => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
                 <Button
                   type="button"
-                  size="lg"
-                  disabled={launchBlocked}
-                  onClick={() => setClientStage('launching')}
-                  className="min-w-56"
+                  size="sm"
+                  variant="glass"
+                  onClick={() => setClientStage(clientStage === 'closed' ? 'running' : 'closed')}
                 >
-                  <Play />
-                  {clientStage === 'launching'
-                    ? 'Đang mở mô phỏng…'
-                    : clientStage === 'running'
-                      ? 'Mô phỏng đang chạy'
-                      : 'Vào mô phỏng'}
-                  <ArrowRight />
+                  {clientStage === 'closed' ? 'Giả lập đang chạy' : 'Đặt mô phỏng về chưa mở'}
                 </Button>
-                <span className="max-w-56 text-xs leading-5 text-muted-foreground">{launchHint}</span>
               </div>
-            </section>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-2xl border border-white/10 bg-card/75 p-4 backdrop-blur-md">
-                {user.role === 'TRAINEE' ? (
-                  <>
-                    <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                      BÀI ĐƯỢC GIAO
-                    </p>
-                    <p className="mt-2 text-2xl font-semibold tabular-nums">
-                      {overview.assignments.openCount} bài đang mở
-                    </p>
-                    {overview.assignments.nearest && (
-                      <p className="mt-2 text-xs leading-5 text-foreground/70">
-                        Gần nhất: {overview.assignments.nearest.title}
-                        <br />
-                        {overview.assignments.nearest.className} · Hạn{' '}
-                        {formatDateTime(overview.assignments.nearest.dueAt)}
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                      KHÔNG GIAN LÀM VIỆC
-                    </p>
-                    <p className="mt-2 text-lg font-semibold">Trình diễn & chạy thử</p>
-                    <p className="mt-2 text-xs leading-5 text-foreground/70">
-                      Các bài đã duyệt sẽ hiển thị trong Simulation Client theo vai trò của bạn.
-                    </p>
-                  </>
-                )}
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-card/75 p-4 backdrop-blur-md">
-                <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                  TRẠNG THÁI MÔ PHỎNG
-                </p>
-                <p className="mt-2 text-lg font-semibold">
-                  {clientStage === 'running'
-                    ? 'Đang chạy'
-                    : clientStage === 'launching'
-                      ? 'Đang mở mô phỏng…'
-                      : 'Chưa mở'}
-                </p>
-                <p className="mt-2 text-xs leading-5 text-foreground/70">
-                  {clientStage === 'running'
-                    ? 'Hoạt động: Huấn luyện · Bài: Đẩy lùi A320 · Giai đoạn: Bước 2/5'
-                    : clientStage === 'launching'
-                      ? 'Đang chờ Simulation Client xuất hiện trên máy.'
-                      : 'Chưa có phiên mô phỏng nào trên máy.'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <UpdateStatusCard overview={overview} update={update} />
+            </details>
+          )}
         </div>
-
-        {import.meta.env.DEV && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-white/10 bg-background/80 px-7 py-2.5 text-xs">
-            <Settings2 className="size-4 text-brand" />
-            <span className="font-semibold">Thử giao diện (chỉ bản dev)</span>
-            <label htmlFor="update-preview" className="text-muted-foreground">
-              Cập nhật
-            </label>
-            <select
-              id="update-preview"
-              value={update.stage}
-              onChange={(event) => update.setPreviewStage(event.target.value as UpdateStage)}
-              className="rounded-lg border border-input bg-card px-2 py-1 text-foreground"
-            >
-              {PREVIEW_STAGES.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              className="ml-auto text-muted-foreground underline hover:text-foreground"
-              onClick={() => setClientStage(clientStage === 'closed' ? 'running' : 'closed')}
-            >
-              {clientStage === 'closed' ? 'Giả lập đang chạy' : 'Đặt mô phỏng về chưa mở'}
-            </button>
-          </div>
-        )}
       </div>
     </div>
+  );
+}
+
+function ExerciseSummary({
+  role,
+  assignments,
+}: {
+  role: Session['user']['role'];
+  assignments: HomeOverview['assignments'];
+}) {
+  const isTrainee = role === 'TRAINEE';
+  const next = assignments.nearest;
+  return (
+    <section
+      aria-labelledby="exercise-heading"
+      className="flex min-w-0 items-start gap-3 rounded-2xl p-4 launcher-glass"
+    >
+      <span
+        className="grid size-9 shrink-0 place-items-center rounded-full border border-border bg-foreground/8 text-brand"
+        aria-hidden="true"
+      >
+        <ClipboardList className="size-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 id="exercise-heading" className="text-sm font-semibold">
+            {isTrainee ? 'Bài được giao' : 'Trình diễn và chạy thử'}
+          </h2>
+          {isTrainee && (
+            <span className="text-xs text-muted-foreground">{assignments.openCount} đang mở</span>
+          )}
+        </div>
+        {isTrainee && next && (
+          <>
+            <p className="mt-1 text-sm text-foreground">{next.title}</p>
+            <p className="mt-1 text-xs leading-4 text-muted-foreground">
+              {next.className} · Hạn {formatDateTime(next.dueAt)}
+            </p>
+          </>
+        )}
+        {!isTrainee && (
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">Mở mô phỏng để xem các bài đã duyệt.</p>
+        )}
+      </div>
+    </section>
   );
 }

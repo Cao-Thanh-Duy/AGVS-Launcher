@@ -11,8 +11,8 @@ import {
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatMegabytes } from '@/shared/lib/format';
+import { cn } from '@/shared/lib/utils';
 
 import type { HomeOverview, UpdatePreview, UpdateStage } from '../types';
 
@@ -82,84 +82,84 @@ export function UpdateStatusCard({ overview, update }: { overview: HomeOverview;
   const status = STATUS_TEXT[update.stage];
 
   return (
-    <Card className="gap-5 bg-card/90 p-6">
-      <CardHeader className="items-start">
-        <div>
-          <CardTitle>BẢN MÔ PHỎNG</CardTitle>
-          <h2 className="mt-2 text-lg font-semibold xl:text-xl">Phiên bản & cập nhật</h2>
-        </div>
+    <section
+      aria-labelledby="version-heading"
+      className="flex flex-col gap-3 rounded-3xl p-4 launcher-glass sm:gap-4 sm:p-6"
+    >
+      <header className="flex items-center justify-between gap-3">
+        <h2 id="version-heading" className="text-base font-semibold tracking-tight sm:text-lg">
+          Phiên bản mô phỏng
+        </h2>
         <Button
           type="button"
-          size="sm"
-          variant="secondary"
+          size="icon"
+          variant="glass"
           onClick={update.checkForUpdates}
           disabled={BUSY_STAGES.includes(update.stage)}
+          aria-label="Kiểm tra cập nhật"
+          title="Kiểm tra cập nhật"
         >
-          <RefreshCw />
-          Kiểm tra cập nhật
+          <RefreshCw aria-hidden="true" />
         </Button>
-      </CardHeader>
+      </header>
 
-      <CardContent className="flex flex-col gap-5">
-        <div className="grid grid-cols-2 gap-3">
-          <Version label="Trên máy" value={update.installedVersion ?? 'Chưa cài'} />
-          <Version label="Đã phát hành" value={overview.publishedVersion} />
-        </div>
+      <div className="grid grid-cols-2 divide-x divide-border rounded-2xl border border-border bg-background/25 px-2">
+        <Version label="Trên máy" value={update.installedVersion ?? 'Chưa cài'} />
+        <Version label="Đã phát hành" value={overview.publishedVersion} />
+      </div>
 
-        <div
-          role="status"
-          aria-live="polite"
-          className={`rounded-2xl border px-4 py-4 ${
-            isError
-              ? 'border-destructive/30 bg-destructive/10 text-destructive'
-              : isWarning
-                ? 'border-warn/30 bg-warn/10 text-warn'
-                : update.stage === 'up-to-date'
-                  ? 'border-ok/25 bg-ok/10 text-ok'
-                  : 'border-brand/25 bg-brand/10 text-brand'
-          }`}
+      <div
+        role="status"
+        className="flex items-start gap-3 rounded-2xl border border-border bg-foreground/5 p-3"
+      >
+        <span
+          className={cn(
+            'grid size-9 shrink-0 place-items-center rounded-full bg-foreground/10 text-brand',
+            isError && 'bg-destructive/10 text-destructive',
+            isWarning && 'bg-warn/10 text-warn',
+            update.stage === 'up-to-date' && 'bg-ok/10 text-ok',
+          )}
+          aria-hidden="true"
         >
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 shrink-0">
-              <StatusIcon stage={update.stage} />
-            </span>
-            <div>
-              <p className="font-semibold">{status.title}</p>
-              <p className="mt-1 text-xs leading-5 text-foreground/75">{status.description}</p>
-            </div>
-          </div>
+          <StatusIcon stage={update.stage} />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">{status.title}</p>
+          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{status.description}</p>
         </div>
+      </div>
 
-        {update.stage === 'downloading' && (
-          <div className="space-y-2.5">
-            <div className="flex items-end justify-between gap-3 text-sm">
-              <span className="font-semibold tabular-nums">{progress}%</span>
-              <span className="text-right text-xs text-muted-foreground tabular-nums">
-                {formatMegabytes(update.downloadedBytes)} / {formatMegabytes(overview.packageSizeBytes)}
-              </span>
-            </div>
-            <div
-              role="progressbar"
-              aria-label="Tiến độ tải bản mô phỏng"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progress}
-              className="h-2 overflow-hidden rounded-full bg-white/10"
-            >
-              <div
-                className="h-full rounded-full bg-brand transition-[width] duration-500"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {formatMegabytes(update.speedBytesPerSecond)}/giây · còn khoảng {remainingSeconds} giây
-            </p>
+      {update.stage === 'downloading' && (
+        <div className="space-y-2.5">
+          <div className="flex items-end justify-between gap-3 text-sm">
+            <span className="font-semibold tabular-nums">{progress}%</span>
+            <span className="text-right text-xs text-muted-foreground tabular-nums">
+              {formatMegabytes(update.downloadedBytes)} / {formatMegabytes(overview.packageSizeBytes)}
+            </span>
           </div>
-        )}
+          <div
+            role="progressbar"
+            aria-label="Tiến độ tải bản mô phỏng"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+            className="h-2 overflow-hidden rounded-full bg-foreground/10"
+          >
+            <div
+              className="h-full rounded-full bg-brand transition-[width] duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {formatMegabytes(update.speedBytesPerSecond)}/giây · còn khoảng {remainingSeconds} giây
+          </p>
+        </div>
+      )}
 
-        <div className="mt-auto flex flex-wrap items-center gap-2">
+      {(canInstall || update.stage === 'downloading' || isError) && (
+        <div className="flex flex-wrap items-center gap-3">
           {canInstall && (
-            <Button type="button" variant="brand" onClick={update.startDownload}>
+            <Button type="button" variant="glass" onClick={update.startDownload}>
               <Download />
               {update.stage === 'not-installed' ? 'Cài bản mô phỏng' : 'Tải và cài bản mới'}
             </Button>
@@ -174,20 +174,22 @@ export function UpdateStatusCard({ overview, update }: { overview: HomeOverview;
               <RefreshCw /> Thử lại
             </Button>
           )}
-          <span className="text-xs text-muted-foreground">
-            Gói cập nhật {formatMegabytes(overview.packageSizeBytes)}
-          </span>
+          {canInstall && (
+            <span className="font-mono text-xs text-muted-foreground">
+              {formatMegabytes(overview.packageSizeBytes)}
+            </span>
+          )}
         </div>
-      </CardContent>
-    </Card>
+      )}
+    </section>
   );
 }
 
 function Version({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-border bg-white/[0.03] px-4 py-3">
+    <div className="min-w-0 px-3 py-2.5">
       <span className="block text-xs text-muted-foreground">{label}</span>
-      <strong className="mt-1 block truncate font-mono text-lg font-semibold">{value}</strong>
+      <strong className="mt-1 block truncate font-mono text-base font-medium">{value}</strong>
     </div>
   );
 }

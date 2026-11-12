@@ -5,15 +5,15 @@
 
 ## Trạng thái task Launcher
 
-| Task          | Nội dung                                                                            | Trạng thái         | Ghi chú                                              |
-| ------------- | ----------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------- |
-| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong            | 15/10 — chỉ UI + kiến trúc, dữ liệu giả              |
-| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | ✅ Xong            | Đã merge vào develop (#16)                           |
-| L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                        | ✅ Xong UI         | Đã merge vào develop (#18)                           |
-| L-UI-03       | P-01 hồ sơ và đổi mật khẩu                                                          | ✅ Đã nối API      | Trong LCH-01                                         |
-| L-UI-04…07    | Khay, thông báo, điều hướng, rà soát                                                | ⏳ Chưa            | giao NQLanh (#11–#14)                                |
-| LCH-01        | Auth thật, Ghi nhớ, đổi mật khẩu, kết thúc phiên                                    | 🔄 Đang nghiệm thu | 6/7 đạt. AR-07 chờ Unity gửi bản ghi trước khi thoát |
-| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | 🔄 Đang làm        | Phần auth ở LCH-01                                   |
+| Task          | Nội dung                                                                            | Trạng thái         | Ghi chú                                       |
+| ------------- | ----------------------------------------------------------------------------------- | ------------------ | --------------------------------------------- |
+| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong            | 15/10 — chỉ UI + kiến trúc, dữ liệu giả       |
+| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | ✅ Xong            | Đã merge vào develop (#16)                    |
+| L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                        | ✅ Xong UI         | Đã merge vào develop (#18)                    |
+| L-UI-03       | P-01 hồ sơ và đổi mật khẩu                                                          | ✅ Đã nối API      | Trong LCH-01                                  |
+| L-UI-04…07    | Khay, thông báo, điều hướng, rà soát                                                | ⏳ Chưa            | giao NQLanh (#11–#14)                         |
+| LCH-01        | Auth thật, Ghi nhớ, đổi mật khẩu, kết thúc phiên                                    | 🔄 Đang nghiệm thu | 6/7 đạt. AR-07 chờ Unity. UI F16D đã xem thử. |
+| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | 🔄 Đang làm        | Phần auth ở LCH-01                            |
 
 ## Đang mở
 
@@ -35,9 +35,21 @@
       theo dõi tiến trình, đọc file trạng thái, đóng lịch sự khi thoát).
 - [ ] Cập nhật bản mô phỏng: tải nền + kiểm tra SHA-256 + tiến độ trên TopBar.
 - [ ] Bundle JS ~520 KB (React + Radix + Router + Query). Khi thêm màn mới: lazy-load route.
-- [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
+- [ ] Dữ liệu hồ sơ Launcher chưa trả danh sách lớp của học viên. P-01 hiển thị “Chưa có dữ liệu lớp”.
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-11-13 · LCH-01 · Giao diện Launcher với nền F16D
+
+**Đã làm**: dùng nền sân đỗ F16D và bảng kính mờ cho L-01, L-02, P-01 và màn cập nhật Launcher. Hồ sơ và đổi
+mật khẩu dùng hộp thoại trên luồng xác thực Tauri của LCH-01.
+
+**Quyết định**: nhánh giao diện dựa trên LCH-01 để giữ đăng nhập Backend và Ghi nhớ qua Windows Credential
+Manager. Trạng thái phiên bản mô phỏng và bài được giao ở L-02 vẫn lấy từ dữ liệu mẫu.
+
+**Kiểm tra**: lint, build và mở bản Tauri debug độc lập trên Windows với Backend local.
+
+**Ảnh hưởng Agent-Rules**: 01 §8 và 03. Nguồn ảnh nền ghi trong `public/media/README.md`.
 
 ### 2026-11-12 · LCH-01 · Kết quả nghiệm thu với Unity Windows
 

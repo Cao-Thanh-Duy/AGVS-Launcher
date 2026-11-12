@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 
 import { TitleBar } from '@/components/layout/TitleBar';
 import { Button } from '@/components/ui/button';
-import { env } from '@/shared/constants/env';
-import { AgvsLogo } from '@/shared/icons/AgvsIcons';
+import { ApronBackdrop } from '@/shared/components/ApronBackdrop';
 
 import { useLauncherUpdate } from '../hooks/useLauncherUpdate';
 
@@ -17,13 +16,11 @@ export function LauncherUpdateGate({ children }: { children: ReactNode }) {
   const failed = state.step === 'failed';
 
   return (
-    <div className="relative flex h-full">
+    <div className="relative isolate grid h-full place-items-center px-5 pt-18 pb-5">
+      <ApronBackdrop />
       <TitleBar />
-      <div className="m-auto w-full max-w-[400px] animate-in px-10 duration-700 fade-in-0 slide-in-from-bottom-4">
-        <span className="grid size-11 place-items-center rounded-2xl bg-white/10 text-2xl text-brand backdrop-blur-md">
-          <AgvsLogo />
-        </span>
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight">
+      <main className="w-full max-w-md rounded-3xl p-6 launcher-glass sm:p-8">
+        <h1 className="text-3xl font-semibold tracking-tight">
           {failed ? 'Chưa cập nhật được' : 'Cập nhật Launcher'}
         </h1>
 
@@ -53,7 +50,7 @@ export function LauncherUpdateGate({ children }: { children: ReactNode }) {
             />
           </div>
         ) : (
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button onClick={() => void install(update)}>{failed ? 'Thử lại' : 'Cập nhật ngay'}</Button>
             {!update.mandatory && (
               <Button variant="secondary" onClick={skip}>
@@ -62,9 +59,7 @@ export function LauncherUpdateGate({ children }: { children: ReactNode }) {
             )}
           </div>
         )}
-
-        <p className="mt-9 font-mono text-xs text-muted-foreground">Launcher v{env.appVersion}</p>
-      </div>
+      </main>
     </div>
   );
 }

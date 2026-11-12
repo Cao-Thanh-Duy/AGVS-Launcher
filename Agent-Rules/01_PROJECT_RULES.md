@@ -168,27 +168,24 @@ components, shared ──╳──▶ features
 
 ## 8. Phong cách giao diện
 
-**Ý tưởng chung:** launcher kiểu game — cửa sổ tối, ảnh sân đỗ thật làm nền lớn bo góc, chữ trắng to, viên kính
-mờ, **một** màu nhấn cam cháy giống AGVS_Web.
+**Ý tưởng chung:** nền sân đỗ đêm với BLISS-FOX F16D, bảng kính mờ trên nền than chì và điểm nhấn bạc.
 
-| Token (globals.css)              | Giá trị                 | Dùng cho                                                   |
-| -------------------------------- | ----------------------- | ---------------------------------------------------------- |
-| `background` / `foreground`      | `#0a0b0d` / `#f2f1ee`   | nền cửa sổ / chữ                                           |
-| `card`, `secondary`, `muted`     | `#121418`, `#1b1e24`, … | thẻ, nút phụ, nền nhạt                                     |
-| `primary` / `primary-foreground` | `#f2f1ee` / `#0a0a0a`   | **hành động chính** (nút trắng chữ mực) — mỗi màn tối đa 1 |
-| `brand` / `brand-strong`         | `#cf8047` / `#b15f2c`   | logo, điểm số, mục đang chọn, cột hôm nay                  |
-| `ok` / `warn` / `destructive`    | xanh lá / vàng / đỏ     | trạng thái (máy chủ, cập nhật, đạt/không đạt, lỗi)         |
-| `border`, `input`, `ring`        | trắng 8% / 12%, `brand` | viền, ô nhập, focus                                        |
-| `rail`                           | `#0e1013`               | thanh icon dọc                                             |
+| Token (globals.css)              | Giá trị               | Dùng cho                             |
+| -------------------------------- | --------------------- | ------------------------------------ |
+| `background` / `foreground`      | than chì / trắng      | nền cửa sổ / chữ                     |
+| `card`, `secondary`, `muted`     | các sắc xám xanh      | thẻ, nút phụ, nền nhạt               |
+| `primary` / `primary-foreground` | trắng / than chì      | hành động chính                      |
+| `brand` / `brand-strong`         | bạc lạnh              | nhãn xe và điểm nhấn                 |
+| `ok` / `warn` / `destructive`    | xanh lá / vàng / đỏ   | trạng thái và lỗi                    |
+| `border`, `input`, `ring`        | bạc                   | viền, ô nhập, focus                  |
+| `glass-*`                        | màu và độ mờ của kính | bề mặt dùng utility `launcher-glass` |
 
 - Cửa sổ **không viền** (`decorations: false`): luôn có `TitleBar` (vùng kéo + thu nhỏ/phóng to/đóng) ở mỗi màn.
-- Bố cục sau đăng nhập: `IconRail` trái (84px) + nội dung trong khung ảnh bo `2rem`, chừa 40px trên cho thanh tiêu
-  đề. Thẻ dùng `Card` (kính tối, bo `rounded-3xl`), tiêu đề thẻ chữ hoa nhỏ giãn chữ.
-- Chữ: Be Vietnam Pro; JetBrains Mono chỉ cho số phiên bản, mã. Tiêu đề lớn được viết HOA (tên bài ở Home).
-- Ảnh: ảnh thật trong `public/media` (có ghi nguồn), làm tối bằng gradient để chữ đọc được. Icon nghiệp vụ AGVS vẽ
-  riêng trong `AgvsIcons.tsx` (nét 1.8, khung 24); icon tiện ích dùng lucide.
-- Chuyển động: vào màn trượt + hiện dần (`animate-in` của tw-animate-css, có delay so le), ảnh nền zoom chậm
-  (`kenburns`). Tôn trọng `prefers-reduced-motion` (đã chặn trong globals.css).
+- Sau đăng nhập, `IconRail` nằm bên trái ở cửa sổ rộng và chuyển xuống đáy khi hẹp. Hồ sơ mở từ thanh tiêu đề.
+- Chữ dùng Be Vietnam Pro. Số phiên bản và mã dùng JetBrains Mono.
+- Ảnh nền dùng chung qua `ApronBackdrop`, phủ gradient để chữ đọc được. Ghi nguồn ảnh trong `public/media/README.md`.
+  Icon nghiệp vụ dùng `AgvsIcons.tsx`, icon tiện ích dùng lucide.
+- Hiệu ứng chuyển động tôn trọng `prefers-reduced-motion` trong `globals.css`.
 - Truy cập: mọi nút chỉ có icon phải có `aria-label` + tooltip; lỗi form `role="alert"` gắn `aria-describedby`;
   trạng thái không chỉ báo bằng màu (kèm chữ hoặc `sr-only`).
 - Giọng văn: câu ngắn, theo góc nhìn học viên ("Vào mô phỏng", không "Launch"). Lỗi nói chuyện gì xảy ra + làm gì tiếp.

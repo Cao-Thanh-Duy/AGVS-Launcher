@@ -1,4 +1,4 @@
-import { Eye, EyeOff, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, TriangleAlert, UserRound } from 'lucide-react';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 
 import { toApiError, type ApiError } from '@/api/client';
@@ -74,34 +74,44 @@ export function LoginForm() {
   };
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-5" noValidate>
-      <div className="flex flex-col gap-2.5">
+    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-3 sm:gap-4" noValidate>
+      <div className="flex flex-col gap-1.5 sm:gap-2">
         <Label htmlFor={ids.user}>Tên đăng nhập</Label>
-        <Input
-          id={ids.user}
-          autoFocus
-          autoComplete="username"
-          placeholder="vd. hv.k18.an"
-          value={username}
-          onChange={(e) => {
-            setUsername(e.target.value);
-            setError(null);
-          }}
-          disabled={pending}
-          aria-invalid={error?.code === 'AUTH_INVALID' || undefined}
-          aria-describedby={errorText ? ids.error : undefined}
-        />
+        <div className="relative">
+          <UserRound
+            className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            id={ids.user}
+            autoComplete="username"
+            placeholder="vd. hv.k18.an"
+            value={username}
+            className="h-11 pl-11 sm:h-12"
+            onChange={(e) => {
+              setUsername(e.target.value);
+              setError(null);
+            }}
+            disabled={pending}
+            aria-invalid={error?.code === 'AUTH_INVALID' || undefined}
+            aria-describedby={errorText ? ids.error : undefined}
+          />
+        </div>
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-1.5 sm:gap-2">
         <Label htmlFor={ids.pass}>Mật khẩu</Label>
         <div className="relative">
+          <LockKeyhole
+            className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
           <Input
             id={ids.pass}
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             placeholder="••••••••"
-            className="pr-12"
+            className="h-11 pr-12 pl-11 sm:h-12"
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
@@ -116,6 +126,7 @@ export function LoginForm() {
             disabled={pending}
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+            title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
             aria-pressed={showPassword}
             className="absolute inset-y-0 right-1 grid w-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-[18px]"
           >
@@ -124,7 +135,7 @@ export function LoginForm() {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2.5">
           <Checkbox
             id={ids.remember}
@@ -136,21 +147,19 @@ export function LoginForm() {
             Ghi nhớ đăng nhập
           </Label>
         </div>
-        <p className="pl-7 text-xs text-muted-foreground">Không chọn trên máy dùng chung.</p>
+        <p className="pl-7 text-xs text-muted-foreground">Chỉ dùng trên máy cá nhân.</p>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Quên mật khẩu? Liên hệ giảng viên hoặc quản trị viên để được cấp mật khẩu tạm.
-      </p>
-
-      <Button type="submit" size="lg" className="mt-1 w-full" disabled={!canSubmit}>
+      <Button type="submit" className="mt-1 h-11 w-full sm:h-12" disabled={!canSubmit}>
         {pending ? (
           <>
             <LoaderCircle className="animate-spin" />
             Đang đăng nhập…
           </>
         ) : (
-          'Đăng nhập'
+          <>
+            Đăng nhập <ArrowRight aria-hidden="true" />
+          </>
         )}
       </Button>
 
@@ -164,6 +173,9 @@ export function LoginForm() {
           {errorText}
         </p>
       )}
+      <p className="text-xs leading-5 text-muted-foreground">
+        Quên mật khẩu? Liên hệ giảng viên hoặc quản trị viên để được cấp mật khẩu tạm.
+      </p>
     </form>
   );
 }

@@ -1,86 +1,50 @@
 import { Navigate } from 'react-router';
 
 import { TitleBar } from '@/components/layout/TitleBar';
-import { Badge } from '@/components/ui/badge';
-import { env } from '@/shared/constants/env';
-import { MEDIA } from '@/shared/constants/media';
+import { ApronBackdrop } from '@/shared/components/ApronBackdrop';
 import { ROUTES } from '@/shared/constants/routes';
-import { AgvsLogo, TugIcon } from '@/shared/icons/AgvsIcons';
 
 import { LoginForm } from '../components/LoginForm';
 import { useAuth } from '../hooks/authContext';
 
-/** Màn đăng nhập: trái ảnh sân đỗ + thông điệp, phải biểu mẫu. Đã đăng nhập → vào Home. */
 export function LoginPage() {
   const { session, restoring } = useAuth();
 
-  if (session)
+  if (session) {
     return <Navigate to={session.user.mustChangePassword ? ROUTES.profile : ROUTES.home} replace />;
+  }
 
   return (
-    <div className="relative flex h-full">
+    <div className="launcher-login relative isolate h-full overflow-hidden">
+      <ApronBackdrop />
       <TitleBar />
 
-      {/* Trái: ảnh + thông điệp */}
-      <section className="relative hidden flex-[1.25] overflow-hidden lg:block" aria-hidden="true">
-        <img
-          src={MEDIA.login}
-          alt=""
-          className="absolute inset-0 size-full scale-105 animate-[kenburns_24s_ease-in-out_infinite_alternate] object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/30 via-black/20 to-background" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
-
-        <div className="absolute top-8 left-10 flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-2xl bg-white/10 text-2xl text-brand backdrop-blur-md">
-            <AgvsLogo />
-          </span>
-          <span className="leading-tight">
-            <span className="block text-lg font-semibold">AGVS</span>
-            <span className="block text-xs text-foreground/60">Launcher</span>
-          </span>
-        </div>
-
-        <div className="absolute right-16 bottom-14 left-10 flex flex-col gap-5">
-          <span className="text-xs font-semibold tracking-[0.2em] text-brand uppercase">
-            Mô phỏng phương tiện mặt đất sân bay
-          </span>
-          <p className="max-w-xl text-5xl leading-[1.05] font-bold tracking-tight">
-            Tập trước khi
-            <br />
-            ra sân đỗ thật.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Badge>
-              <TugIcon /> BLISS-FOX F16D
-            </Badge>
-            <Badge>
-              <TugIcon /> BLISS-FOX F4D
-            </Badge>
-            <Badge>12 kịch bản · 6 điều kiện</Badge>
-          </div>
-        </div>
-      </section>
-
-      {/* Phải: biểu mẫu */}
-      <section className="relative flex flex-1 flex-col px-10 pt-16 pb-8 lg:max-w-[560px] lg:px-14">
-        <div className="m-auto w-full max-w-[400px] animate-in duration-700 fade-in-0 slide-in-from-bottom-4">
-          <h1 className="text-3xl font-semibold tracking-tight">Đăng nhập</h1>
-          <p className="mt-2 mb-9 text-sm text-muted-foreground">Dùng tài khoản AGVS để vào mô phỏng.</p>
-          {restoring ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Đang kiểm tra phiên đăng nhập…
+      <main className="h-full launcher-scroll overflow-y-auto">
+        <div className="mx-auto grid min-h-full w-full max-w-6xl items-center gap-4 px-5 pt-22 pb-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] lg:gap-12 lg:pt-24 lg:pb-12">
+          <div className="min-h-60 self-start pt-3 lg:min-h-0 lg:pt-12">
+            <p className="text-xs font-medium tracking-widest text-brand">BLISS-FOX F16D</p>
+            <p className="mt-3 max-w-lg text-4xl leading-tight font-medium tracking-tight text-balance sm:text-5xl lg:text-6xl xl:text-7xl">
+              Mô phỏng sân đỗ
             </p>
-          ) : (
-            <LoginForm />
-          )}
-        </div>
+          </div>
 
-        <footer className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>AGVS · Mô phỏng đào tạo</span>
-          <span className="font-mono">Launcher v{env.appVersion}</span>
-        </footer>
-      </section>
+          <section aria-labelledby="sign-in-heading" className="rounded-3xl p-5 launcher-glass sm:p-8">
+            <h1 id="sign-in-heading" className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Đăng nhập
+            </h1>
+            <p className="mt-1.5 mb-4 text-sm text-muted-foreground sm:mt-2 sm:mb-6">
+              Dùng tài khoản AGVS của bạn.
+            </p>
+            {restoring ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                Đang kiểm tra phiên đăng nhập…
+              </p>
+            ) : (
+              <LoginForm />
+            )}
+          </section>
+        </div>
+      </main>
     </div>
   );
 }
