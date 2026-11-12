@@ -10,7 +10,8 @@
 | CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong     | 15/10 — chỉ UI + kiến trúc, dữ liệu giả  |
 | L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | ✅ Xong     | Đã merge vào develop (#16)               |
 | L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                        | 🔄 Đang làm | UI + mock trên feature/L-UI-02-home (#9) |
-| L-UI-03…07    | UI Launcher: P-01, khay, thông báo, điều hướng, rà soát                             | ⏳ Chưa     | giao NQLanh (#10–#14)                    |
+| L-UI-03       | Hồ sơ P-01 và đổi mật khẩu                                                          | ✅ Xong UI  | Mock, chờ review (#10)                   |
+| L-UI-04…07    | Khay, thông báo, điều hướng, rà soát                                                | ⏳ Chưa     | giao NQLanh (#11–#14)                    |
 | 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | ⏳ Chưa     |                                          |
 
 ## Đang mở
@@ -38,6 +39,20 @@
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-11-13 · L-UI-03 · Hồ sơ P-01 và đổi mật khẩu
+
+**Đã làm** hộp thoại hồ sơ chỉ đọc và đổi mật khẩu từ L-02. Mật khẩu tạm mở P-01 bắt buộc, chặn Home cho đến khi
+đổi thành công hoặc đăng xuất. Xử lý sai mật khẩu hiện tại, xác nhận không khớp và thông báo MSG-09.
+
+**Quyết định** dùng SRS v7.0 trên Drive (§3.2.3, P-01, MSG-09 và MSG-20). Checklist giữ yêu cầu chữ hoa và chữ
+thường của issue #10. Phiên và mật khẩu demo chỉ tồn tại trong bộ nhớ của lần chạy Launcher.
+
+**Kiểm tra** bằng `npm run lint`, `npm run build` và `npm run dev` ở 1280×800 và 1100×700. Thử mở/đóng hộp thoại,
+kiểm tra điều kiện trực tiếp, sai mật khẩu hiện tại, lưu thành công, chặn đóng ở luồng bắt buộc và đăng nhập lại
+bằng mật khẩu mới. Ảnh ở `docs/screenshots/l-ui-03/`.
+
+**Ảnh hưởng Agent-Rules** cập nhật trạng thái và nhật ký trong 03.
 
 ### 2026-11-07 · 0.4 · Agent-Rules khớp baseline v7.0
 

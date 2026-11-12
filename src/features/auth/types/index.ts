@@ -5,6 +5,12 @@ export interface LoginRequest {
   rememberMe: boolean;
 }
 
+export interface ChangePasswordRequest {
+  username: string;
+  currentPassword: string;
+  newPassword: string;
+}
+
 export type LauncherRole = 'Trainee' | 'Instructor' | 'Training Manager';
 
 export interface Session {
@@ -12,8 +18,9 @@ export interface Session {
     id: string;
     username: string;
     fullName: string;
+    email: string;
     role: LauncherRole;
-    className?: string;
+    classNames: string[];
     mustChangePassword: boolean;
   };
 }

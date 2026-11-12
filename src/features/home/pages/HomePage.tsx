@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth, type Session } from '@/features/auth';
+import { ProfileDialog, useAuth, type Session } from '@/features/auth';
 import { MEDIA } from '@/shared/constants/media';
 import { ROUTES } from '@/shared/constants/routes';
 import { formatDateTime } from '@/shared/lib/format';
@@ -76,7 +76,6 @@ export function HomePage() {
     <HomeContent
       overview={data}
       user={session.user}
-      onProfile={() => void navigate(ROUTES.profile)}
       onLogout={() => {
         logout();
         void navigate(ROUTES.login, { replace: true });
@@ -88,12 +87,10 @@ export function HomePage() {
 function HomeContent({
   overview,
   user,
-  onProfile,
   onLogout,
 }: {
   overview: HomeOverview;
   user: Session['user'];
-  onProfile: () => void;
   onLogout: () => void;
 }) {
   const update = useUpdatePreview(overview);
@@ -151,9 +148,13 @@ function HomeContent({
                 <AvatarFallback>{initialsOf(user.fullName)}</AvatarFallback>
               </Avatar>
             </div>
-            <Button type="button" variant="secondary" size="sm" onClick={onProfile}>
-              <UserRound /> Hồ sơ
-            </Button>
+            <ProfileDialog
+              trigger={
+                <Button type="button" variant="secondary" size="sm">
+                  <UserRound /> Hồ sơ
+                </Button>
+              }
+            />
             <Button type="button" variant="ghost" size="sm" onClick={onLogout}>
               <LogOut /> Đăng xuất
             </Button>
