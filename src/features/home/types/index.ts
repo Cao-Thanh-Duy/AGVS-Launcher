@@ -35,6 +35,8 @@ export interface HomeOverview {
   publishedVersion: string | null;
   packageSizeBytes: number;
   releaseMandatory: boolean;
+  /** Gói để tải (chỉ có khi dữ liệu thật từ Backend). */
+  release: { downloadUrl: string; sha256: string } | null;
   /** server = dữ liệu thật từ Backend (app desktop), preview = dữ liệu giả (chạy trên trình duyệt). */
   source: 'server' | 'preview';
   assignments: {

@@ -97,7 +97,7 @@ pub struct AuthError {
 }
 
 impl AuthError {
-    fn new(code: &str, message: &str) -> Self {
+    pub(crate) fn new(code: &str, message: &str) -> Self {
         Self {
             code: code.to_owned(),
             message: message.to_owned(),
@@ -542,7 +542,9 @@ pub async fn client_get(
     });
     let mut active = state.active.lock().await;
     let response = state
-        .authorized(&mut active, |token| state.http.get(url.clone()).bearer_auth(token))
+        .authorized(&mut active, |token| {
+            state.http.get(url.clone()).bearer_auth(token)
+        })
         .await?;
     AuthState::json(response).await
 }
@@ -553,4 +555,32 @@ pub async fn server_health(state: State<'_, AuthState>) -> Result<bool, ()> {
     Ok(AuthState::send(state.http.get(state.endpoint("health")))
         .await
         .is_ok())
+}
+
+#[derive(Deserialize)]
+struct LaunchTicketResponse {
+    ticket: String,
+}
+
+impl AuthState {
+    /// URL API truyền cho Unity qua `--api` (không có dấu / cuối).
+    pub(crate) fn api_base(&self) -> String {
+        self.base.as_str().trim_end_matches('/').to_owned()
+    }
+
+    /// POST /auth/launch-ticket — vé 60 giây, dùng một lần (SRS 3.8.2). Token không rời Rust.
+    pub(crate) async fn launch_ticket(&self) -> Result<String, AuthError> {
+        let url = self.endpoint("auth/launch-ticket");
+        let mut active = self.active.lock().await;
+        let response = self
+            .authorized(&mut active, |token| {
+                self.http.post(url.clone()).bearer_auth(token)
+            })
+            .await?;
+        let body: LaunchTicketResponse = Self::json(response).await?;
+        if body.ticket.is_empty() {
+            return Err(AuthError::invalid_response());
+        }
+        Ok(body.ticket)
+    }
 }

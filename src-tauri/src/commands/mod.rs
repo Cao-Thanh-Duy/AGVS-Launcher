@@ -1,6 +1,7 @@
 use serde::Serialize;
 
 pub mod auth;
+pub mod client;
 mod credentials;
 mod simulator;
 

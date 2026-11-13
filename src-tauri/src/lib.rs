@@ -1,14 +1,136 @@
 //! Lõi Rust của AGVS Launcher.
 
 mod commands;
-use commands::auth;
+use std::time::Duration;
+
+use commands::{auth, client};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    AppHandle, Emitter, Manager, WindowEvent,
+};
+
+const TRAY_ID: &str = "agvs";
+/// UI nghe sự kiện này để hỏi MSG-79 trước khi thoát khi mô phỏng đang chạy.
+const QUIT_REQUESTED: &str = "quit-requested";
+
+fn show_main(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
+/// Thoát Launcher. Mô phỏng đang chạy mà chưa xác nhận MSG-79 → trả SIMULATOR_RUNNING để UI hỏi.
+/// Đã xác nhận → gửi WM_CLOSE cho Unity, đợi Unity lưu phiên ABORTED rồi mới thoát (BR-42).
+#[tauri::command]
+async fn app_quit(app: AppHandle, confirmed: bool) -> Result<(), auth::AuthError> {
+    if client::is_running() {
+        if !confirmed {
+            return Err(auth::AuthError::new(
+                "SIMULATOR_RUNNING",
+                "Mô phỏng đang chạy.",
+            ));
+        }
+        client::close_running().await;
+    }
+    app.exit(0);
+    Ok(())
+}
+
+fn tooltip(running: bool, status: Option<&serde_json::Value>) -> String {
+    if !running {
+        return "AGVS Launcher".to_owned();
+    }
+    let field = |key: &str| {
+        status
+            .and_then(|s| s.get(key))
+            .and_then(|v| v.as_str())
+            .filter(|v| !v.is_empty())
+            .map(str::to_owned)
+    };
+    match (field("exerciseName"), field("stageName")) {
+        (Some(exercise), Some(stage)) => format!("AGVS · Đang tập: {exercise} — {stage}"),
+        (Some(exercise), None) => format!("AGVS · Đang tập: {exercise}"),
+        _ => "AGVS · Mô phỏng đang chạy".to_owned(),
+    }
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(auth::AuthState::new(env!("AGVS_API_URL")).expect("VITE_API_URL không hợp lệ"))
+        .manage(client::ClientState::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .setup(|app| {
+            let open = MenuItem::with_id(app, "open", "Mở AGVS Launcher", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open, &quit])?;
+            let mut tray = TrayIconBuilder::with_id(TRAY_ID)
+                .tooltip("AGVS Launcher")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "open" => show_main(app),
+                    "quit" => {
+                        if client::is_running() {
+                            show_main(app);
+                            let _ = app.emit(QUIT_REQUESTED, ());
+                        } else {
+                            app.exit(0);
+                        }
+                    }
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_main(tray.app_handle());
+                    }
+                });
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+            tray.build(app)?;
+
+            // Tooltip khay theo client-status.json (bài, giai đoạn đang tập)
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let mut last = String::new();
+                loop {
+                    let view = client::client_status();
+                    let value = serde_json::to_value(&view).unwrap_or_default();
+                    let running = value
+                        .get("running")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
+                    let text = tooltip(running, value.get("status"));
+                    if text != last {
+                        if let Some(tray) = handle.tray_by_id(TRAY_ID) {
+                            let _ = tray.set_tooltip(Some(&text));
+                        }
+                        last = text;
+                    }
+                    tokio::time::sleep(Duration::from_secs(3)).await;
+                }
+            });
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // BR-42: mô phỏng đang chạy thì nút X chỉ ẩn Launcher xuống khay
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if client::is_running() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
             auth::auth_login,
@@ -18,6 +140,12 @@ pub fn run() {
             auth::auth_logout,
             auth::client_get,
             auth::server_health,
+            client::client_installed,
+            client::client_install,
+            client::client_cancel_install,
+            client::client_launch,
+            client::client_status,
+            app_quit,
         ])
         .run(tauri::generate_context!())
         .expect("Không khởi động được AGVS Launcher");
