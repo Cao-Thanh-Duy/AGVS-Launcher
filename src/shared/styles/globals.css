@@ -3,49 +3,63 @@
 
 /*
  * Design token AGVS Launcher — nguồn màu/chữ/bo góc DUY NHẤT.
- * Cùng bộ nhận diện với AGVS_Web (mực đen + nhấn cam cháy), nhưng Launcher chỉ có giao diện tối.
- * Tên biến theo chuẩn shadcn/ui để component trong src/components/ui dùng thẳng.
- * Thêm token: thêm ở đây + ghi vào AGENTS.md §8.
+ * L-UI-09: giao diện sáng "xám công nghiệp" — khung xám nhạt, thẻ trắng ngà, hành động chính viên mực đen,
+ * nhấn xanh thép (bài được giao) + vàng (bản cập nhật). Tên biến theo chuẩn shadcn/ui.
+ * Thêm token: thêm ở đây + ghi vào Agent-Rules/01 §8.
  */
 @custom-variant dark (&:is(.dark *));
 
 :root {
   --radius: 1rem;
 
-  --background: #0a0b0d; /* nền cửa sổ */
-  --foreground: #f2f1ee;
-  --card: #121418; /* thẻ, panel */
-  --card-foreground: #f2f1ee;
-  --popover: #16181d;
-  --popover-foreground: #f2f1ee;
+  --background: #bfc1c4; /* nền cửa sổ quanh khung */
+  --frame: #d6d6d6; /* khung bo góc chứa nội dung */
+  --surface: #e8e8e8; /* sân khấu lớn (hero Home) */
+  --foreground: #0e0f11;
+  --card: #f3f3f3; /* thẻ, panel sáng */
+  --card-foreground: #0e0f11;
+  --popover: #f7f7f7;
+  --popover-foreground: #0e0f11;
 
-  --primary: #f2f1ee; /* nút chính: viên trắng chữ mực (giống PillButton light của Web) */
-  --primary-foreground: #0a0a0a;
-  --secondary: #1b1e24;
-  --secondary-foreground: #f2f1ee;
-  --muted: #16181d;
-  --muted-foreground: #8d9099;
-  --accent: #1f232a; /* nền hover của shadcn, KHÔNG phải màu nhấn thương hiệu */
-  --accent-foreground: #f2f1ee;
+  --primary: #0e0f11; /* hành động chính: viên mực đen chữ trắng — mỗi màn tối đa 1 */
+  --primary-foreground: #ffffff;
+  --secondary: #e6e6e6;
+  --secondary-foreground: #0e0f11;
+  --muted: #dcdcdc;
+  --muted-foreground: #5c5f64;
+  --accent: #dcdcdc; /* nền hover của shadcn */
+  --accent-foreground: #0e0f11;
 
-  --brand: #cf8047; /* nhấn cam cháy — logo, chỉ báo đang chọn, điểm số */
-  --brand-strong: #b15f2c;
-  --ok: #2ee59d; /* trạng thái tốt: máy chủ hoạt động, đã cập nhật, đạt */
-  --warn: #ffc72c;
-  --destructive: #ff5a5f;
+  --brand: #93a9bd; /* xanh thép — thẻ bài được giao, điểm nhấn */
+  --brand-strong: #6f889f;
+  --gold: #f7dd82; /* chữ bản cập nhật trên nút đen */
+  --ok: #1d6b40;
+  --ok-soft: #d5ecdd;
+  --warn: #7a3f05;
+  --warn-soft: #f7e3c8;
+  --destructive: #9a2b1c;
+  --destructive-soft: #f6d6d1;
 
-  --border: rgb(255 255 255 / 0.08);
-  --input: rgb(255 255 255 / 0.12);
-  --ring: #cf8047;
+  --border: #dcdcdc;
+  --input: #e6e6e6;
+  --ring: #0e0f11;
 
-  --rail: #0e1013; /* thanh icon dọc */
+  --rail: #f1f1f1; /* viên dọc của thanh điều hướng */
+
+  /* Màu chữ trên sân khấu Home — đổi theo điều kiện mô phỏng (ngày / đêm / mưa / sương mù) */
+  --stage-fg: #0e0f11;
+  --stage-sub: #4f5257;
+  --stage-chip: #f6f6f6;
+  --stage-chip-fg: #0e0f11;
 }
 
 @theme inline {
-  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-sans: 'Manrope Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   --color-background: var(--background);
+  --color-frame: var(--frame);
+  --color-surface: var(--surface);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -61,13 +75,21 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
+  --color-gold: var(--gold);
   --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
   --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-rail: var(--rail);
+  --color-stage-fg: var(--stage-fg);
+  --color-stage-sub: var(--stage-sub);
+  --color-stage-chip: var(--stage-chip);
+  --color-stage-chip-fg: var(--stage-chip-fg);
 
   --radius-sm: calc(var(--radius) - 6px);
   --radius-md: calc(var(--radius) - 4px);
@@ -78,6 +100,10 @@
 
   --ease-spring: cubic-bezier(0.34, 1.5, 0.64, 1);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --shadow-float: 0 20px 50px rgb(0 0 0 / 0.08);
+  --shadow-soft: 0 2px 6px rgb(0 0 0 / 0.06);
+  --shadow-cta: 0 10px 24px rgb(14 15 17 / 0.22);
 }
 
 @layer base {
@@ -98,17 +124,34 @@
     @apply select-text;
   }
   ::selection {
-    @apply bg-brand text-white;
+    @apply bg-primary text-primary-foreground;
   }
 }
 
-/* Thanh cuộn mảnh, hợp nền tối */
+/* Sân khấu Home: chữ đổi màu theo điều kiện, chuyển mượt nhờ transition trên color/background */
+[data-cond='night'] {
+  --stage-fg: #f3f4f6;
+  --stage-sub: #aab3c2;
+  --stage-chip: rgb(255 255 255 / 0.12);
+  --stage-chip-fg: #f3f4f6;
+}
+[data-cond='rain'] {
+  --stage-fg: #0e1319;
+  --stage-sub: #34404c;
+  --stage-chip: rgb(255 255 255 / 0.55);
+}
+[data-cond='fog'] {
+  --stage-sub: #5d6166;
+  --stage-chip: rgb(255 255 255 / 0.7);
+}
+
+/* Thanh cuộn mảnh, hợp nền sáng */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgb(255 255 255 / 0.12);
+  background: rgb(0 0 0 / 0.14);
   border-radius: 999px;
   border: 3px solid transparent;
   background-clip: content-box;
@@ -124,19 +167,230 @@
   }
 }
 
-/* Ảnh nền chuyển động chậm (Login, Home hero) */
-@keyframes kenburns {
-  from {
-    transform: scale(1.05);
+/* ---- Chuyển động dùng chung (gọi bằng animate-[tên_…]) ---- */
+
+/* Phương tiện trôi nhẹ lên xuống như đang chạy không tải */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
   }
-  to {
-    transform: scale(1.14) translate(-1.5%, -1%);
+  50% {
+    transform: translateY(-6px);
   }
 }
 
-/* Cột biểu đồ mọc lên từ đáy */
-@keyframes growbar {
+/* Bóng dưới xe co giãn ngược nhịp với float */
+@keyframes shadow-breathe {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scaleX(0.92);
+    opacity: 0.35;
+  }
+}
+
+/* Xe lăn vào sân khấu từ bên phải / rời sang bên trái */
+@keyframes stage-in {
   from {
-    transform: scaleY(0);
+    opacity: 0;
+    transform: translateX(14%) scale(0.97);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@keyframes stage-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-16%) scale(0.97);
+    filter: blur(6px);
+  }
+}
+
+/* Lăn vào từ trái (màn Đăng nhập) */
+@keyframes roll-in {
+  from {
+    opacity: 0;
+    transform: translateX(-18%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Chữ hiện dần từ dưới lên */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Vệt sáng quét ngang nút cập nhật */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  60%,
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+/* Thanh tiến độ tự chạy của slide */
+@keyframes progress-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Mưa: vệt nước rơi chéo */
+@keyframes rain-fall {
+  to {
+    background-position:
+      -120px 520px,
+      -60px 360px;
+  }
+}
+
+/* Sương mù trôi ngang */
+@keyframes fog-drift {
+  from {
+    transform: translateX(-12%);
+  }
+  to {
+    transform: translateX(12%);
+  }
+}
+
+/* Đèn sân đỗ nhấp nháy ban đêm */
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Chấm trạng thái tỏa sóng */
+@keyframes ping-soft {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+/* Nền đổ màu chậm cho khung (sáng ↔ tối nhẹ) */
+@keyframes sheen {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+.rain-layer {
+  background-image:
+    repeating-linear-gradient(
+      105deg,
+      transparent 0 22px,
+      rgb(255 255 255 / 0.55) 22px 23px,
+      transparent 23px 46px
+    ),
+    repeating-linear-gradient(
+      100deg,
+      transparent 0 34px,
+      rgb(255 255 255 / 0.3) 34px 35px,
+      transparent 35px 70px
+    );
+  background-size:
+    120px 260px,
+    90px 180px;
+  animation: rain-fall 0.9s linear infinite;
+}
+
+/* Nền sân khấu Home theo điều kiện — 4 lớp chồng nhau, đổi bằng opacity để chuyển cảnh mượt */
+.stage-day {
+  background:
+    radial-gradient(60% 70% at 85% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+    linear-gradient(180deg, #ececec, #e2e2e2);
+}
+.stage-night {
+  background:
+    radial-gradient(50% 45% at 80% 8%, rgb(120 150 200 / 0.25), transparent 70%),
+    linear-gradient(165deg, #1e2737 0%, #121926 55%, #0b1019 100%);
+}
+.stage-rain {
+  background:
+    radial-gradient(70% 60% at 50% 0%, rgb(255 255 255 / 0.35), transparent 70%),
+    linear-gradient(180deg, #98a5b1 0%, #b8c2cb 60%, #cdd4da 100%);
+}
+.stage-fog {
+  background: linear-gradient(180deg, #f1f2f3 0%, #e4e6e8 100%);
+}
+/* Dải đèn sân đỗ ban đêm ở đường chân trời */
+.apron-lights {
+  background-image: radial-gradient(circle, #ffd27a 0 1.5px, transparent 2.5px);
+  background-size: 46px 10px;
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+/* Chuông rung nhẹ khi có thông báo chưa xem */
+@keyframes bell-ring {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  74% {
+    transform: rotate(14deg);
+  }
+  80% {
+    transform: rotate(-12deg);
+  }
+  86% {
+    transform: rotate(8deg);
+  }
+  92% {
+    transform: rotate(-4deg);
+  }
+}
+
+/* Vòng sáng lan ra quanh nút Play */
+@keyframes ring-out {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.3);
+    opacity: 0;
   }
 }

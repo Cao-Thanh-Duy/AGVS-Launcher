@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 
-import { TitleBar } from '@/components/layout/TitleBar';
+import { WindowFrame } from '@/components/layout/WindowFrame';
 import { Button } from '@/components/ui/button';
 import { env } from '@/shared/constants/env';
-import { AgvsLogo } from '@/shared/icons/AgvsIcons';
+import { MEDIA } from '@/shared/constants/media';
 
 import { useLauncherUpdate } from '../hooks/useLauncherUpdate';
 
@@ -17,13 +17,12 @@ export function LauncherUpdateGate({ children }: { children: ReactNode }) {
   const failed = state.step === 'failed';
 
   return (
-    <div className="relative flex h-full">
-      <TitleBar />
+    <WindowFrame>
       <div className="m-auto w-full max-w-[400px] animate-in px-10 duration-700 fade-in-0 slide-in-from-bottom-4">
-        <span className="grid size-11 place-items-center rounded-2xl bg-white/10 text-2xl text-brand backdrop-blur-md">
-          <AgvsLogo />
+        <span className="grid size-12 place-items-center rounded-full bg-primary shadow-cta">
+          <img src={MEDIA.brand.icon} alt="" className="size-8 object-contain" />
         </span>
-        <h1 className="mt-6 text-3xl font-semibold tracking-tight">
+        <h1 className="mt-6 text-3xl font-extrabold tracking-tight">
           {failed ? 'Chưa cập nhật được' : 'Cập nhật Launcher'}
         </h1>
 
@@ -45,10 +44,10 @@ export function LauncherUpdateGate({ children }: { children: ReactNode }) {
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={state.percent ?? undefined}
-            className="h-2 overflow-hidden rounded-full bg-secondary"
+            className="h-2 overflow-hidden rounded-full bg-muted"
           >
             <div
-              className="h-full rounded-full bg-brand transition-[width]"
+              className="h-full rounded-full bg-primary transition-[width]"
               style={{ width: `${state.percent ?? 5}%` }}
             />
           </div>
@@ -65,6 +64,6 @@ export function LauncherUpdateGate({ children }: { children: ReactNode }) {
 
         <p className="mt-9 font-mono text-xs text-muted-foreground">Launcher v{env.appVersion}</p>
       </div>
-    </div>
+    </WindowFrame>
   );
 }

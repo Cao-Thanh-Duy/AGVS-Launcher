@@ -11,6 +11,7 @@
 | L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | ✅ Xong     | Đã merge vào develop (#16)               |
 | L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                        | 🔄 Đang làm | UI + mock trên feature/L-UI-02-home (#9) |
 | L-UI-03…07    | UI Launcher: P-01, khay, thông báo, điều hướng, rà soát                             | ⏳ Chưa     | giao NQLanh (#10–#14)                    |
+| L-UI-09       | Làm lại giao diện Login + Home theo style xám công nghiệp, animation, chuyển cảnh   | 🔄 Đang làm | feature/L-UI-09-launcher-restyle         |
 | 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | ⏳ Chưa     |                                          |
 
 ## Đang mở
@@ -21,14 +22,15 @@
       Admin bị từ chối `AUTH_ROLE_NOT_ALLOWED`; Trainee, Instructor, Training Manager được vào.
 - [x] Bản mô phỏng: `GET /client/version` (version, mandatory, downloadUrl, sha256, sizeBytes, releaseNotes, releasedAt).
 - [x] Vé mở Unity: `POST /auth/launch-ticket` → `{ ticket, expiresAt }`.
+- [ ] Danh sách bài được giao trên L-02 (tối đa 3 bài gần hạn: tên, xe, mã kịch bản, tàu bay, lớp, hạn — L-UI-09):
+      lấy từ `GET /client/exercises` (`assigned`); cần chốt có trả `vehicle`, `scenarioCode`, `aircraft` không.
 - [ ] Số bài được giao đang mở cho L-02: lấy từ `GET /client/exercises` (`assigned`) — dữ liệu Home dạng dashboard cũ
       (phút tập, điểm TB, kịch bản gần đây) **bỏ** theo SRS.
 
 ### Việc kỹ thuật còn treo
 
 - [ ] Launcher tự cập nhật: thay `agvs.example.com` trong `tauri.conf.json` bằng tên miền thật; khi có `launch_simulator`, chặn cài lúc Unity đang chạy.
-- [ ] **Máy dev chưa có Rust** → phần `src-tauri/` mới viết, CHƯA compile. Cài `winget install Rustlang.Rustup` +
-      VS Build Tools (C++) rồi chạy `npm run tauri:dev` để kiểm tra cửa sổ thật, thanh tiêu đề tự vẽ, quyền.
+- [x] Máy dev của Duy đã có Rust 1.100 (13/11): `src-tauri/` compile được, `tauri:build` ra bộ cài NSIS.
 - [ ] Lưu phiên đăng nhập: hiện chỉ giữ trong bộ nhớ. Làm command Rust lưu refresh token vào Windows Credential
       Manager (keyring), không dùng `localStorage`.
 - [ ] Nút "Vào mô phỏng" chưa làm gì: cần command Rust `launch_simulator` (xin vé → mở Unity với `--launch-ticket`,
@@ -38,6 +40,38 @@
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-11-13 · L-UI-09 · Giao diện Login + Home "xám công nghiệp"
+
+**Đã làm**: Duy chọn mockup Login + Main (Manrope, khung xám, viên đen) → code vào Launcher.
+
+- Token mới trong `globals.css` (sáng; `frame`, `surface`, `gold`, `*-soft`, `stage-*`), font Manrope variable thay
+  Be Vietnam Pro, component nền đổi theo (button, input viên tròn, card bo 28px, tooltip viên đen); thêm `switch`, `popover`.
+- `WindowFrame` (TitleBar 34px + khung bo góc) dùng cho mọi màn; `IconRail` mới có chấm đen trượt tới mục đang chọn;
+  nội dung đổi mục thì trượt lên + hiện dần.
+- Login: trái giới thiệu (A320 + F16D lăn vào, trôi nhẹ; dải Ngày/Đêm/Mưa/Sương mù tự chuyển và đổi sắc ảnh), phải thẻ
+  biểu mẫu (ô viên tròn có icon, công tắc Ghi nhớ, "Quên mật khẩu?" mở gợi ý, nút đen có mũi tên xoay, lỗi trượt xuống).
+- Home: `HomeHeader` (lọc bài, chuông thông báo rung khi có tin mới + popover, thẻ người dùng mở P-01), `HeroStage` (slide
+  bài được giao tự chuyển 8 giây có thanh tiến độ, xe cũ lăn ra trái / xe mới lăn vào từ phải, mũi tên + chấm chọn bài; nền
+  đổi mượt theo điều kiện: đêm có đèn sân đỗ nhấp nháy, mưa có vệt nước rơi, sương mù trôi), `ConditionToggle` (viên trượt,
+  phím mũi tên), `LaunchControl` (Vào mô phỏng / Cập nhật bắt buộc có vệt sáng quét / tùy chọn là nút tròn bung chữ khi rê /
+  đang tải có lớp vàng đầy dần + nút hủy / xác minh / cài / lỗi), `AssignmentsPanel` (số đếm chạy lên, bấm dòng để chiếu bài),
+  `SystemPanel` (máy chủ, phiên bản + kiểm tra cập nhật, phiên mô phỏng).
+- Ảnh xe/tàu bay tách nền render từ model Unity (`public/media/images/vehicles`, WebP), logo AGVS (`brand/agvs-icon.png`).
+
+**Quyết định**: thanh điều hướng bỏ Bài được giao / Kết quả / Thư viện xe (thuộc Unity theo 01 §1), còn Trang chủ, Hồ sơ,
+Hướng dẫn (màn chờ), Cài đặt, Đăng xuất. Điều kiện trên sân khấu chỉ là **xem trước** (đổi cảnh), không gửi sang Unity. Danh
+sách bài trên Home chỉ có tên, xe, mã kịch bản, hạn — không điểm số. Trạng thái máy chủ tạm theo `navigator.onLine` tới khi
+có API (1.10). Giảng viên / quản lý không có bài được giao: sân khấu giới thiệu F16D, F4D, đẩy lùi A320.
+
+**Kiểm tra**: `npm run lint` 0 warning, `npm run build` qua; chụp màn hình qua Edge headless ở 1280×800 và 1100×700: Login
+(trống, lỗi sai mật khẩu, đã điền + gợi ý quên mật khẩu), Home (tùy chọn, đêm + bắt buộc, mưa + đang tải, sương mù + sẵn
+sàng, popover thông báo). `npm run tauri:build` (tắt `createUpdaterArtifacts` vì máy không có khóa ký) ra bộ cài NSIS.
+
+**Ảnh hưởng Agent-Rules**: 01 §2 (font), §4 (cấu trúc), §8 (viết lại phong cách giao diện); 03.
+
+**Gợi ý cho người làm tiếp**: PR #26, #27 của Lanh đụng `LoginPage`, `LoginForm`, `HomePage`, `AppShell` — rebase lên
+develop sau khi L-UI-09 merge và chuyển sang `WindowFrame` + token mới.
 
 ### 2026-11-07 · 0.4 · Agent-Rules khớp baseline v7.0
 

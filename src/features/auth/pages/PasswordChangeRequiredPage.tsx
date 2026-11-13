@@ -1,7 +1,7 @@
 import { ArrowLeft, LockKeyhole, UserRound } from 'lucide-react';
 import { Navigate, useNavigate } from 'react-router';
 
-import { TitleBar } from '@/components/layout/TitleBar';
+import { WindowFrame } from '@/components/layout/WindowFrame';
 import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/shared/constants/routes';
 
@@ -23,16 +23,19 @@ export function PasswordChangeRequiredPage() {
   const required = session.user.mustChangePassword;
 
   return (
-    <div className="relative flex h-full items-center justify-center px-6 pt-10">
-      <TitleBar />
-      <main className="w-full max-w-lg rounded-3xl border border-border bg-card p-8 shadow-2xl">
-        <span className="mb-6 grid size-12 place-items-center rounded-2xl bg-brand/15 text-brand">
+    <WindowFrame className="items-center justify-center px-6">
+      <main className="w-full max-w-lg animate-[rise_.7s_var(--ease-out-expo)_both] rounded-[28px] bg-card p-8 shadow-float">
+        <span className="mb-6 grid size-12 place-items-center rounded-full bg-primary text-primary-foreground">
           {required ? <LockKeyhole aria-hidden="true" /> : <UserRound aria-hidden="true" />}
         </span>
-        <p className="mb-2 text-xs font-semibold tracking-[0.2em] text-brand uppercase">P-01 · Hồ sơ</p>
-        <h1 className="text-3xl font-semibold">{required ? 'Cần đổi mật khẩu' : 'Hồ sơ của bạn'}</h1>
+        <p className="mb-2 text-xs font-bold tracking-[0.2em] text-muted-foreground uppercase">
+          P-01 · Hồ sơ
+        </p>
+        <h1 className="text-3xl font-extrabold tracking-tight">
+          {required ? 'Cần đổi mật khẩu' : 'Hồ sơ của bạn'}
+        </h1>
         {!required && (
-          <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 rounded-2xl border border-border bg-secondary/40 p-4 text-sm">
+          <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 rounded-2xl bg-secondary p-4 text-sm">
             <dt className="text-muted-foreground">Họ tên</dt>
             <dd className="font-medium">{session.user.fullName}</dd>
             <dt className="text-muted-foreground">Tên đăng nhập</dt>
@@ -63,6 +66,6 @@ export function PasswordChangeRequiredPage() {
           {required ? 'Đăng xuất' : 'Về trang chủ'}
         </Button>
       </main>
-    </div>
+    </WindowFrame>
   );
 }

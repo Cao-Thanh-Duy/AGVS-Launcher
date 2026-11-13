@@ -10,13 +10,30 @@ export type UpdateStage =
   | 'checksum-error'
   | 'not-installed';
 
+export type VehicleCode = 'F16D' | 'F4D';
+
+export interface AssignmentItem {
+  id: string;
+  title: string;
+  vehicle: VehicleCode;
+  scenarioCode: string;
+  /** Tàu bay trong bài (vd. "A320 · 64 tấn"); null nếu bài không có tàu bay. */
+  aircraft: string | null;
+  className: string;
+  dueAt: string;
+}
+
+/** Điều kiện xem trước trên sân khấu Home — chỉ đổi cảnh, không gửi sang Unity. */
+export type StageCondition = 'day' | 'night' | 'rain' | 'fog';
+
 export interface HomeOverview {
   installedVersion: string | null;
   publishedVersion: string;
   packageSizeBytes: number;
   assignments: {
     openCount: number;
-    nearest: { title: string; className: string; dueAt: string } | null;
+    /** Bài đang mở, sắp theo hạn gần nhất trước (tối đa vài bài — danh sách đầy đủ ở Unity S-04). */
+    items: AssignmentItem[];
   };
 }
 

@@ -46,7 +46,7 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 | Router        | React Router 8 — **`createHashRouter`**                                 | App chạy từ file tĩnh, không có server trả index.html           |
 | Server state  | TanStack Query 5                                                        | Mọi lấy dữ liệu qua `useQuery`/`useMutation`                    |
 | HTTP          | axios — instance duy nhất `src/api/client.ts`                           | Giống AGVS_Web                                                  |
-| Font          | Be Vietnam Pro, JetBrains Mono — self-host `@fontsource`                | Không dùng CDN (app phải chạy offline)                          |
+| Font          | Manrope (variable), JetBrains Mono — self-host `@fontsource-variable`   | Không dùng CDN (app phải chạy offline); Manrope có tiếng Việt   |
 | Tự cập nhật   | `tauri-plugin-updater`, `tauri-plugin-process`                          | Launcher tự cập nhật từ gói ký (BR-45)                          |
 | Chất lượng    | ESLint 10 (flat), Prettier 3 + `prettier-plugin-tailwindcss`, husky     | pre-commit: lint-staged; pre-push: chặn `main` + lint/typecheck |
 
@@ -79,8 +79,8 @@ src/
 ├─ app/                    # khởi động: router.tsx, providers.tsx, AppShell.tsx (khung sau đăng nhập)
 ├─ api/                    # client.ts (axios, toApiError) — dùng chung
 ├─ components/
-│  ├─ ui/                  # shadcn/ui: button, input, card, badge, avatar, tooltip, checkbox, label, skeleton
-│  └─ layout/              # TitleBar (thanh tiêu đề tự vẽ), IconRail (thanh icon dọc)
+│  ├─ ui/                  # shadcn/ui: button, input, card, badge, avatar, tooltip, checkbox, switch, popover, label, skeleton
+│  └─ layout/              # WindowFrame (thanh tiêu đề + khung bo góc), TitleBar, IconRail (thanh điều hướng dọc)
 ├─ features/<name>/        # MỖI tính năng một thư mục, tự chứa
 │  ├─ api/                 #   hàm gọi API + hook React Query (<name>Api.ts)
 │  ├─ components/          #   component chỉ feature này dùng
@@ -89,7 +89,8 @@ src/
 │  ├─ types/               #   type riêng feature
 │  └─ index.ts             #   PUBLIC API — nơi khác chỉ import từ đây
 ├─ shared/
-│  ├─ components/          # component dùng ≥ 2 feature (ComingSoon)
+│  ├─ components/          # component dùng ≥ 2 feature (ComingSoon, StatusPill)
+│  ├─ hooks/               # hook dùng chung (useServerStatus)
 │  ├─ constants/           # env.ts, routes.ts, media.ts
 │  ├─ icons/               # AgvsIcons.tsx — icon riêng AGVS
 │  ├─ lib/                 # utils.ts (cn), format.ts (vi-VN), tauri.ts (API cửa sổ, chạy được cả ngoài Tauri)
@@ -161,29 +162,34 @@ components, shared ──╳──▶ features
 
 ## 8. Phong cách giao diện
 
-**Ý tưởng chung:** launcher kiểu game — cửa sổ tối, ảnh sân đỗ thật làm nền lớn bo góc, chữ trắng to, viên kính
-mờ, **một** màu nhấn cam cháy giống AGVS_Web.
+**Ý tưởng chung (L-UI-09, Duy chốt 13/11):** giao diện sáng "xám công nghiệp" — cửa sổ xám, khung xám nhạt bo góc,
+thẻ trắng ngà bo lớn (28px), chữ Manrope đậm, hành động chính là **viên mực đen** có vòng tròn trắng chứa icon.
+Hình xe và tàu bay là **ảnh tách nền render từ model Unity** của AGVS (`public/media/images/vehicles`).
 
-| Token (globals.css)              | Giá trị                 | Dùng cho                                                   |
-| -------------------------------- | ----------------------- | ---------------------------------------------------------- |
-| `background` / `foreground`      | `#0a0b0d` / `#f2f1ee`   | nền cửa sổ / chữ                                           |
-| `card`, `secondary`, `muted`     | `#121418`, `#1b1e24`, … | thẻ, nút phụ, nền nhạt                                     |
-| `primary` / `primary-foreground` | `#f2f1ee` / `#0a0a0a`   | **hành động chính** (nút trắng chữ mực) — mỗi màn tối đa 1 |
-| `brand` / `brand-strong`         | `#cf8047` / `#b15f2c`   | logo, điểm số, mục đang chọn, cột hôm nay                  |
-| `ok` / `warn` / `destructive`    | xanh lá / vàng / đỏ     | trạng thái (máy chủ, cập nhật, đạt/không đạt, lỗi)         |
-| `border`, `input`, `ring`        | trắng 8% / 12%, `brand` | viền, ô nhập, focus                                        |
-| `rail`                           | `#0e1013`               | thanh icon dọc                                             |
+| Token (globals.css)                     | Giá trị                            | Dùng cho                                                       |
+| --------------------------------------- | ---------------------------------- | -------------------------------------------------------------- |
+| `background` / `frame` / `surface`      | `#bfc1c4` / `#d6d6d6` / `#e8e8e8`  | nền cửa sổ / khung bo góc / sân khấu Home                      |
+| `foreground`, `muted-foreground`        | `#0e0f11`, `#5c5f64`               | chữ / chữ phụ                                                  |
+| `card`, `secondary`, `muted`, `rail`    | `#f3f3f3`, `#e6e6e6`, `#dcdcdc`, … | thẻ, ô nhập + nút phụ, nền nhạt, viên điều hướng               |
+| `primary` / `primary-foreground`        | `#0e0f11` / `#ffffff`              | **hành động chính** (viên đen) — mỗi màn tối đa 1              |
+| `brand` / `brand-strong`                | `#93a9bd` / `#6f889f`              | xanh thép — thẻ Bài được giao                                  |
+| `gold`                                  | `#f7dd82`                          | chữ bản cập nhật / tiến độ tải trên nút đen                    |
+| `ok`, `warn`, `destructive` (+ `-soft`) | xanh lá / nâu cam / đỏ             | viên trạng thái: chữ đậm trên nền `-soft` (`StatusPill`)       |
+| `stage-fg`, `stage-sub`, `stage-chip`   | đổi theo `data-cond`               | chữ + chip trên sân khấu Home theo ngày / đêm / mưa / sương mù |
 
-- Cửa sổ **không viền** (`decorations: false`): luôn có `TitleBar` (vùng kéo + thu nhỏ/phóng to/đóng) ở mỗi màn.
-- Bố cục sau đăng nhập: `IconRail` trái (84px) + nội dung trong khung ảnh bo `2rem`, chừa 40px trên cho thanh tiêu
-  đề. Thẻ dùng `Card` (kính tối, bo `rounded-3xl`), tiêu đề thẻ chữ hoa nhỏ giãn chữ.
-- Chữ: Be Vietnam Pro; JetBrains Mono chỉ cho số phiên bản, mã. Tiêu đề lớn được viết HOA (tên bài ở Home).
-- Ảnh: ảnh thật trong `public/media` (có ghi nguồn), làm tối bằng gradient để chữ đọc được. Icon nghiệp vụ AGVS vẽ
-  riêng trong `AgvsIcons.tsx` (nét 1.8, khung 24); icon tiện ích dùng lucide.
-- Chuyển động: vào màn trượt + hiện dần (`animate-in` của tw-animate-css, có delay so le), ảnh nền zoom chậm
-  (`kenburns`). Tôn trọng `prefers-reduced-motion` (đã chặn trong globals.css).
+- Cửa sổ **không viền** (`decorations: false`): mọi màn bọc trong `WindowFrame` (TitleBar 34px + khung bo góc).
+- Sau đăng nhập: `IconRail` trái (96px: logo tròn đen + viên sáng chứa nút; chấm đen **trượt** tới mục đang chọn)
+  - nội dung. Thanh điều hướng chỉ có mục của Launcher (Trang chủ, Hồ sơ, Hướng dẫn, Cài đặt, Đăng xuất).
+- Home: đầu trang (tên hệ thống, ô lọc bài, chuông thông báo, thẻ người dùng) · sân khấu `HeroStage` (slide bài được
+  giao tự chuyển 8 giây, xe lăn vào/ra, nền đổi theo điều kiện xem trước) · cột phải `AssignmentsPanel` + `SystemPanel`.
+  Nút chính ở chân sân khấu (`LaunchControl`): "Vào mô phỏng" hoặc "Cập nhật" theo trạng thái (bản bắt buộc khoá Launch).
+- Chữ: Manrope 400–800; JetBrains Mono chỉ cho số phiên bản, mã. Tiêu đề lớn `font-extrabold` giãn chữ âm.
+- Icon tiện ích dùng lucide (nét 1.8); icon nghiệp vụ AGVS vẽ riêng trong `AgvsIcons.tsx`.
+- Chuyển động: keyframe dùng chung ở `globals.css` (`rise`, `float`, `stage-in/out`, `roll-in`, `shimmer`, `rain-fall`,
+  `fog-drift`, `twinkle`, `ping-soft`, `ring-out`, `bell-ring`), gọi bằng `animate-[tên_thời-gian_easing_delay_both]`,
+  vào màn so le 80–150ms. Easing `ease-out-expo` cho trượt, `ease-spring` cho nảy. Tôn trọng `prefers-reduced-motion`.
 - Truy cập: mọi nút chỉ có icon phải có `aria-label` + tooltip; lỗi form `role="alert"` gắn `aria-describedby`;
-  trạng thái không chỉ báo bằng màu (kèm chữ hoặc `sr-only`).
+  trạng thái không chỉ báo bằng màu (luôn kèm chữ).
 - Giọng văn: câu ngắn, theo góc nhìn học viên ("Vào mô phỏng", không "Launch"). Lỗi nói chuyện gì xảy ra + làm gì tiếp.
 
 ## 9. Git

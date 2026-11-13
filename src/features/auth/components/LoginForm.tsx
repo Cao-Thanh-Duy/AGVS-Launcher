@@ -1,12 +1,12 @@
-import { Eye, EyeOff, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, TriangleAlert, UserRound } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 
 import { toApiError, type ApiError } from '@/api/client';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { formatDateTime } from '@/shared/lib/format';
+import { cn } from '@/shared/lib/utils';
 
 import { useLogin } from '../api/authApi';
 import type { Session } from '../types';
@@ -36,8 +36,9 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
   const login = useLogin();
-  const ids = { user: useId(), pass: useId(), remember: useId(), error: useId() };
+  const ids = { user: useId(), pass: useId(), remember: useId(), error: useId(), forgot: useId() };
 
   const apiError = login.isError ? toApiError(login.error) : null;
   const errorText = login.isError ? errorMessage(apiError) : null;
@@ -46,43 +47,43 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
-    login.mutate(
-      { username: username.trim(), password, rememberMe: remember },
-      {
-        onSuccess,
-      },
-    );
+    login.mutate({ username: username.trim(), password, rememberMe: remember }, { onSuccess });
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-      <div className="flex flex-col gap-2.5">
+    <form onSubmit={submit} className="flex flex-col gap-3.5" noValidate>
+      <div className="flex flex-col gap-[7px]">
         <Label htmlFor={ids.user}>Tên đăng nhập</Label>
-        <Input
-          id={ids.user}
-          autoFocus
-          autoComplete="username"
-          placeholder="vd. hv.k18.an"
-          value={username}
-          onChange={(e) => {
-            setUsername(e.target.value);
-            login.reset();
-          }}
-          disabled={login.isPending}
-          aria-invalid={apiError?.code === 'AUTH_INVALID' || undefined}
-          aria-describedby={errorText ? ids.error : undefined}
-        />
+        <div className="group relative">
+          <UserRound className={iconClass} aria-hidden="true" />
+          <Input
+            id={ids.user}
+            autoFocus
+            autoComplete="username"
+            placeholder="vd. hv.k18.an"
+            className="pl-12"
+            value={username}
+            onChange={(e) => {
+              setUsername(e.target.value);
+              login.reset();
+            }}
+            disabled={login.isPending}
+            aria-invalid={apiError?.code === 'AUTH_INVALID' || undefined}
+            aria-describedby={errorText ? ids.error : undefined}
+          />
+        </div>
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-[7px]">
         <Label htmlFor={ids.pass}>Mật khẩu</Label>
-        <div className="relative">
+        <div className="group relative">
+          <LockKeyhole className={iconClass} aria-hidden="true" />
           <Input
             id={ids.pass}
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             placeholder="••••••••"
-            className="pr-12"
+            className={cn('pr-14 pl-12', !showPassword && password && 'tracking-[0.12em]')}
             value={password}
             onChange={(e) => {
               setPassword(e.target.value);
@@ -98,48 +99,68 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
             aria-pressed={showPassword}
-            className="absolute inset-y-0 right-1 grid w-10 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-[18px]"
+            className="absolute inset-y-0 right-2 my-auto grid size-[38px] place-items-center rounded-full text-muted-foreground transition-[color,background,transform] duration-200 hover:bg-black/[0.06] hover:text-foreground active:scale-90 [&_svg]:size-[17px]"
           >
             {showPassword ? <EyeOff /> : <Eye />}
           </button>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2.5">
-          <Checkbox
+      <div className="mt-0.5 flex items-center justify-between text-[13px] font-medium">
+        <label htmlFor={ids.remember} className="flex cursor-pointer items-center gap-2.5">
+          <Switch
             id={ids.remember}
             checked={remember}
             disabled={login.isPending}
-            onCheckedChange={(v) => setRemember(v === true)}
+            onCheckedChange={setRemember}
           />
-          <Label htmlFor={ids.remember} className="font-normal">
-            Ghi nhớ đăng nhập
-          </Label>
-        </div>
-        <p className="pl-7 text-xs text-muted-foreground">Không chọn trên máy dùng chung.</p>
+          Ghi nhớ đăng nhập
+        </label>
+        <button
+          type="button"
+          aria-expanded={showForgot}
+          aria-controls={ids.forgot}
+          onClick={() => setShowForgot((v) => !v)}
+          className="font-semibold underline-offset-4 transition-colors hover:underline"
+        >
+          Quên mật khẩu?
+        </button>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Quên mật khẩu? Liên hệ giảng viên hoặc quản trị viên để được cấp mật khẩu tạm.
-      </p>
-
-      <Button type="submit" size="lg" className="mt-1 w-full" disabled={!canSubmit}>
-        {login.isPending ? (
-          <>
-            <LoaderCircle className="animate-spin" />
-            Đang đăng nhập…
-          </>
-        ) : (
-          'Đăng nhập'
+      {/* Lưới 0fr → 1fr để khối gợi ý mở ra mượt (không cần đo chiều cao) */}
+      <div
+        id={ids.forgot}
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-500 ease-out-expo',
+          showForgot ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
         )}
-      </Button>
+      >
+        <p className="overflow-hidden text-xs leading-5 text-muted-foreground">
+          Launcher không tự khôi phục mật khẩu. Liên hệ giảng viên hoặc quản trị viên để được cấp mật khẩu
+          tạm.
+        </p>
+      </div>
+
+      <button
+        type="submit"
+        disabled={!canSubmit}
+        className="group mt-2 flex h-[60px] items-center justify-between rounded-full bg-primary pr-2 pl-7 text-base font-bold text-primary-foreground shadow-cta transition-[transform,opacity,box-shadow] duration-300 outline-none hover:shadow-[0_14px_30px_rgb(14_15_17/0.3)] focus-visible:ring-[3px] focus-visible:ring-ring/40 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+      >
+        {login.isPending ? 'Đang đăng nhập…' : 'Đăng nhập'}
+        <span className="grid size-11 place-items-center rounded-full bg-primary-foreground text-primary transition-transform duration-500 ease-spring group-enabled:group-hover:translate-x-0.5 group-enabled:group-hover:-rotate-45">
+          {login.isPending ? (
+            <LoaderCircle className="size-[17px] animate-spin" />
+          ) : (
+            <ArrowRight className="size-[17px] stroke-[2.2]" />
+          )}
+        </span>
+      </button>
 
       {errorText && (
         <p
           id={ids.error}
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0"
+          className="flex animate-in items-start gap-2.5 rounded-2xl bg-destructive-soft px-4 py-3 text-sm text-destructive duration-300 fade-in-0 slide-in-from-top-1 [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0"
         >
           <TriangleAlert />
           {errorText}
@@ -148,3 +169,6 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
     </form>
   );
 }
+
+const iconClass =
+  'pointer-events-none absolute inset-y-0 left-5 z-10 my-auto size-[17px] text-muted-foreground transition-colors duration-300 group-focus-within:text-foreground';

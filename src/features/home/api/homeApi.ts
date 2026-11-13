@@ -8,13 +8,38 @@ const MOCK: HomeOverview = {
   installedVersion: '1.4.2',
   publishedVersion: '1.5.0',
   packageSizeBytes: 256 * 1024 * 1024,
+  // Task 1.10: lấy từ GET /client/exercises (assigned) — xem 03 "Cần chốt với Backend".
   assignments: {
     openCount: 3,
-    nearest: {
-      title: 'Đẩy lùi A320 tại vị trí 12',
-      className: 'K18-01',
-      dueAt: '2026-11-02T17:00:00+07:00',
-    },
+    items: [
+      {
+        id: 'ex-pb-01',
+        title: 'Pushback A320',
+        vehicle: 'F16D',
+        scenarioCode: 'PB-01',
+        aircraft: 'A320 · 64 tấn',
+        className: 'K18-01',
+        dueAt: '2026-11-18T17:00:00+07:00',
+      },
+      {
+        id: 'ex-tw-02',
+        title: 'Kéo đoàn dolly',
+        vehicle: 'F4D',
+        scenarioCode: 'TW-02',
+        aircraft: null,
+        className: 'K18-01',
+        dueAt: '2026-11-21T17:00:00+07:00',
+      },
+      {
+        id: 'ex-tb-03',
+        title: 'Nối càng kéo ban đêm',
+        vehicle: 'F16D',
+        scenarioCode: 'TB-03',
+        aircraft: null,
+        className: 'K18-01',
+        dueAt: '2026-11-25T17:00:00+07:00',
+      },
+    ],
   },
 };
 
