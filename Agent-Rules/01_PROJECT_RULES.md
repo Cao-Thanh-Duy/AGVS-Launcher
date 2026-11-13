@@ -30,8 +30,8 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 | L-01 Đăng nhập: 3 vai trò, ô Ghi nhớ, lỗi theo mã, bắt đổi mật khẩu         | UI cũ (chỉ Trainee) → sửa ở L-UI-01                              |
 | L-02 Trang chủ: người dùng + vai trò, phiên bản, cập nhật, Launch, bài giao | UI cũ (dashboard giả) → làm lại L-UI-02                          |
 | P-01 Hồ sơ + đổi mật khẩu (kể cả bắt buộc lần đầu)                          | Đã nối API trong LCH-01                                          |
-| Kiểm tra / tải bản mô phỏng, đối chiếu SHA-256, bản bắt buộc khoá Launch    | Chưa (1.10, CB-3.2)                                              |
-| Mở Unity bằng **vé dùng một lần**, Launcher **luôn mở** + trạng thái + khay | Chưa (1.10, CB-3.2, L-UI-04, L-UI-05)                            |
+| Kiểm tra / tải bản mô phỏng, đối chiếu SHA-256, bản bắt buộc khoá Launch    | Xong (LCH-03): `commands/client.rs`, `hooks/useClientUpdate.ts`  |
+| Mở Unity bằng **vé dùng một lần**, Launcher **luôn mở** + trạng thái + khay | Xong (LCH-03): `client_launch`, `client_status`, khay ở `lib.rs` |
 | Bài được giao / Kết quả / Thư viện xe 360° trên thanh bên                   | **Không thuộc Launcher** (Unity S-04, S-07, S-03) → ẩn ở L-UI-06 |
 
 ## 2. Công nghệ
@@ -162,6 +162,16 @@ components, shared ──╳──▶ features
   ABORTED. LCH-01 tìm tiến trình `AGVS.exe` trong phiên Windows hiện tại và đợi tiến trình thoát trước khi gọi
   API đăng xuất để Unity còn token gửi kết quả. Launcher crash → Unity chạy tiếp bằng token riêng.
 - Cập nhật: `GET /client/version` (`mandatory` → khoá Launch tới khi cài xong, BR-03), tải gói, đối chiếu SHA-256.
+  **Đã làm (LCH-03)**: bản cài ở `%LOCALAPPDATA%\AGVS\Client\<version>\`, `installed.json` ghi bản đang dùng + đường dẫn
+  `AGVS.exe` (ở gốc zip hoặc một thư mục con). `client_install` tải (HTTPS; bản debug cho phép loopback HTTP), tính SHA-256
+  khi tải, sai mã → xóa gói; giải nén vào `<version>.staging` rồi đổi tên (chặn zip slip), xóa bản cũ. Tiến độ gửi qua sự
+  kiện `client-install-progress`; `client_cancel_install` hủy. Không cài khi Unity đang chạy.
+- **Mở Unity (LCH-03)**: `client_launch` xin vé qua `AuthState::launch_ticket`, xóa `client-status.json` cũ rồi chạy
+  `AGVS.exe --launch-ticket=… --api=<URL bản build> --lang=vi [--exercise=<uuid>]`. `client_status` trả tiến trình còn chạy +
+  nội dung `client-status.json`; UI hỏi mỗi 2 giây (`hooks/useClientSession.ts`), Unity báo `FAILED` thì hiện theo `messageCode`.
+- **Khay + nút X (LCH-03, BR-42)**: icon khay (Mở / Thoát, tooltip theo bài đang tập). Unity đang chạy → nút X chỉ ẩn
+  Launcher; Thoát ở khay → sự kiện `quit-requested` → `QuitGuard` hỏi MSG-79 → `app_quit({confirmed})` gửi WM_CLOSE, đợi
+  Unity thoát rồi mới thoát Launcher.
 - **Launcher tự cập nhật** (BR-45): `features/launcher-update` gọi `checkLauncherUpdate()` lúc khởi động, trước L-01; plugin hỏi
   `GET /launcher/update` và kiểm tra chữ ký bằng `plugins.updater.pubkey`. Bản `mandatory` phải cài xong mới đăng nhập; bản thường bỏ
   qua được một lần. Không cài khi Unity đang chạy. `npm run tauri:build` cần `TAURI_SIGNING_PRIVATE_KEY` và

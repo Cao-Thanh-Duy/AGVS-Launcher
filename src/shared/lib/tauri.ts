@@ -1,5 +1,6 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check } from '@tauri-apps/plugin-updater';
 
@@ -9,6 +10,12 @@ import { check } from '@tauri-apps/plugin-updater';
  */
 export const inTauri = isTauri();
 export const invokeDesktop = invoke;
+
+/** Nghe sự kiện Rust gửi lên (tiến độ tải, yêu cầu thoát). Ngoài Tauri: không làm gì. */
+export function listenDesktop<T>(event: string, handler: (payload: T) => void): Promise<UnlistenFn> {
+  if (!inTauri) return Promise.resolve(() => undefined);
+  return listen<T>(event, (e) => handler(e.payload));
+}
 
 export const appWindow = {
   minimize: () => (inTauri ? getCurrentWindow().minimize() : Promise.resolve()),

@@ -5,6 +5,8 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthProvider } from '@/features/auth';
 import { LauncherUpdateGate } from '@/features/launcher-update';
 
+import { QuitGuard } from './QuitGuard';
+
 export function AppProviders({ children }: { children: ReactNode }) {
   // useState để QueryClient không bị tạo lại khi HMR/re-render
   const [queryClient] = useState(
@@ -15,6 +17,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <TooltipProvider>
         <LauncherUpdateGate>
           <AuthProvider>{children}</AuthProvider>
+          <QuitGuard />
         </LauncherUpdateGate>
       </TooltipProvider>
     </QueryClientProvider>

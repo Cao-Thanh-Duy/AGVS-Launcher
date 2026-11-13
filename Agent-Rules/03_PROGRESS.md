@@ -13,6 +13,7 @@
 | L-UI-03       | P-01 hồ sơ và đổi mật khẩu                                                          | ✅ Đã nối API      | Trong LCH-01                                         |
 | L-UI-04…07    | Khay, thông báo, điều hướng, rà soát                                                | ⏳ Chưa            | giao NQLanh (#11–#14)                                |
 | LCH-01        | Auth thật, Ghi nhớ, đổi mật khẩu, kết thúc phiên                                    | 🔄 Đang nghiệm thu | 6/7 đạt. AR-07 chờ Unity gửi bản ghi trước khi thoát |
+| LCH-03        | Cập nhật bản mô phỏng thật, mở Unity bằng vé, trạng thái client, khay + nút X       | 🔄 Đang làm        | feature/LCH-03-client-update-launch                  |
 | L-UI-09       | Giao diện Login + Home "xám công nghiệp", sáng/tối, animation, gộp LCH-01           | 🔄 Đang làm        | feature/L-UI-09-launcher-restyle                     |
 | 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | 🔄 Đang làm        | Phần auth ở LCH-01                                   |
 
@@ -42,6 +43,30 @@
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-11-13 · LCH-03 · Cập nhật bản mô phỏng, mở Unity bằng vé, khay
+
+**Đã làm**: `src-tauri/src/commands/client.rs` (bản đã cài, tải + SHA-256 + giải nén + cài, hủy tải, mở `AGVS.exe` bằng
+vé dùng một lần, đọc `client-status.json`), `AuthState::launch_ticket`; `lib.rs` thêm icon khay, nút X chỉ ẩn khi Unity
+chạy, `app_quit` (MSG-79). UI: `hooks/useClientUpdate.ts` (nút chính Tải / Cập nhật / tiến độ / Thử lại thật),
+`hooks/useClientSession.ts` (Vào mô phỏng, Đang mở / Đang chạy, "Luyện tập · bài — bước", lỗi MSG-21 / MSG-23),
+`app/QuitGuard.tsx`. Trình duyệt vẫn dùng bản giả lập để xem giao diện.
+
+**Quyết định**: mỗi bản cài một thư mục, đổi tên từ thư mục tạm để lỗi giữa chừng không hỏng bản đang dùng. Chỉ một lượt cài
+mỗi lúc; không cài khi Unity chạy. Gói phải HTTPS ở bản release. Mở Unity xong mà 30 giây chưa thấy tiến trình → báo lỗi.
+
+**Kiểm tra**: lint, typecheck, cargo check. Test đầu-cuối trên `target/debug/agvs-launcher.exe` + Backend local, điều
+khiển WebView2 qua CDP, dùng **AGVS.exe giả** (.NET, làm đúng hợp đồng: đọc `--launch-ticket`/`--api`, gọi
+`/auth/exchange-ticket`, ghi `client-status.json`, đóng khi WM_CLOSE) phát hành bản 1.0.0 bắt buộc bằng SQL: chưa cài → Tải →
+cài xong "Vào mô phỏng", 1.0.0 Mới nhất → mở: Unity giả **đổi vé OK (200)**, Home "Luyện tập · Đẩy lùi A320 — Bước 2/5" →
+nút X không thoát → thoát chưa xác nhận bị chặn (`SIMULATOR_RUNNING`) → xác nhận: Unity nhận WM_CLOSE, ghi CLOSED, Launcher
+thoát. Bản 1.0.1 sai SHA-256: "Thử cập nhật lại · Gói lỗi SHA-256", gói bị xóa, 1.0.0 giữ nguyên, Vào mô phỏng bị khoá.
+**Chưa test với Unity build thật** (máy chưa có AGVS.exe Unity).
+
+**Cần chốt với Backend**: chưa có `POST /client-releases` (UC-04) để phát hành bản Unity → hiện phải chèn SQL; tên miền
+HTTPS + MinIO để `downloadUrl` dùng được ở bản release.
+
+**Ảnh hưởng Agent-Rules**: 01 §1 (bảng việc), §7 (cập nhật, mở Unity, khay); 03.
 
 ### 2026-11-13 · L-UI-09 · Giao diện Login + Home "xám công nghiệp"
 

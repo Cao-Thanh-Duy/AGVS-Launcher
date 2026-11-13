@@ -9,13 +9,14 @@ import type { AssignmentItem, HomeOverview, UpdatePreview, UpdateStage } from '.
 /*
  * App desktop: lấy bản phát hành + bài được giao thật qua command Rust `client_get` (token ở Rust).
  * Chạy trên trình duyệt (npm run dev): dữ liệu giả MOCK để dựng giao diện.
- * Bản trên máy (installedVersion) và tải / SHA-256 / cài vẫn giả lập — thuộc CB-3.2.
+ * Bản trên máy, tải / SHA-256 / cài thật: hooks/useClientUpdate.ts (command Rust `client_install`).
  */
 const MOCK: HomeOverview = {
   installedVersion: '1.4.2',
   publishedVersion: '1.5.0',
   packageSizeBytes: 256 * 1024 * 1024,
   releaseMandatory: false,
+  release: null,
   source: 'preview',
   assignments: {
     openCount: 3,
@@ -56,6 +57,8 @@ export const homeKeys = { overview: ['home', 'overview'] as const };
 interface ClientVersionDto {
   version: string;
   mandatory: boolean;
+  downloadUrl: string;
+  sha256: string;
   sizeBytes: number | string;
 }
 
@@ -70,13 +73,14 @@ interface ClientExerciseDto {
 const MAX_ITEMS = 3;
 
 async function getOverviewServer(): Promise<HomeOverview> {
-  const [version, exercises] = await Promise.all([
+  const [version, exercises, installed] = await Promise.all([
     invokeDesktop<ClientVersionDto>('client_get', { resource: 'version' }).catch((failure: unknown) => {
       // Chưa phát hành bản nào: không phải lỗi của trang chủ
       if (toApiError(failure)?.code === 'NOT_FOUND') return null;
       throw failure;
     }),
     invokeDesktop<{ assigned: ClientExerciseDto[] }>('client_get', { resource: 'exercises' }),
+    invokeDesktop<{ version: string } | null>('client_installed'),
   ]);
   // Hạn gần nhất lên trước; bài không có hạn xuống cuối
   const assigned = [...exercises.assigned].sort(
@@ -92,10 +96,11 @@ async function getOverviewServer(): Promise<HomeOverview> {
     dueAt: e.dueAt,
   }));
   return {
-    installedVersion: null,
+    installedVersion: installed?.version ?? null,
     publishedVersion: version?.version ?? null,
     packageSizeBytes: Number(version?.sizeBytes ?? 0),
     releaseMandatory: version?.mandatory ?? false,
+    release: version ? { downloadUrl: version.downloadUrl, sha256: version.sha256 } : null,
     source: 'server',
     assignments: { openCount: assigned.length, items },
   };

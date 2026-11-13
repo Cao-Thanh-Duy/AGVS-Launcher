@@ -1,5 +1,5 @@
-import { FlaskConical } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { FlaskConical, TriangleAlert, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { Skeleton } from '@/components/ui/skeleton';
@@ -9,13 +9,15 @@ import { ROUTES } from '@/shared/constants/routes';
 import { useServerStatus } from '@/shared/hooks/useServerStatus';
 import { formatDayMonth, formatMegabytes } from '@/shared/lib/format';
 
-import { useHomeOverview, useUpdatePreview } from '../api/homeApi';
+import { useHomeOverview } from '../api/homeApi';
 import { AssignmentsPanel, type PanelItem } from '../components/AssignmentsPanel';
 import { ConditionToggle } from '../components/ConditionToggle';
 import { HeroStage, type StageSlide } from '../components/HeroStage';
 import { HomeHeader, type Notice } from '../components/HomeHeader';
-import { LaunchControl, type ClientStage } from '../components/LaunchControl';
+import { LaunchControl } from '../components/LaunchControl';
 import { SystemPanel } from '../components/SystemPanel';
+import { describeStatus, useClientSession } from '../hooks/useClientSession';
+import { useUpdate } from '../hooks/useClientUpdate';
 import type { AssignmentItem, HomeOverview, StageCondition, UpdateStage } from '../types';
 
 const PREVIEW_STAGES: { value: UpdateStage; label: string }[] = [
@@ -157,9 +159,10 @@ function HomeContent({
   user: Session['user'];
   onProfile: () => void;
 }) {
-  const update = useUpdatePreview(overview);
+  const update = useUpdate(overview);
+  const session = useClientSession();
+  const clientStage = session.stage;
   const server = useServerStatus();
-  const [clientStage, setClientStage] = useState<ClientStage>('closed');
   const [condition, setCondition] = useState<StageCondition>('day');
   const [active, setActive] = useState(0);
   const [query, setQuery] = useState('');
@@ -191,12 +194,6 @@ function HomeContent({
   // Nút chính chỉ thành "Vào mô phỏng" khi bản trên máy đã mới nhất (Duy chốt 13/11: gộp Cập nhật vào nút Play)
   const launchBlocked = update.stage !== 'up-to-date' || clientStage !== 'closed';
 
-  useEffect(() => {
-    if (clientStage !== 'launching') return;
-    const timer = window.setTimeout(() => setClientStage('running'), 1200);
-    return () => window.clearTimeout(timer);
-  }, [clientStage]);
-
   let launchHint = 'Sẵn sàng vào mô phỏng';
   if (update.stage === 'no-release') launchHint = 'Chưa có bản phát hành';
   else if (update.installedVersion === null) launchHint = 'Cần cài bản mô phỏng trước';
@@ -209,7 +206,8 @@ function HomeContent({
   )
     launchHint = 'Cập nhật chưa xong, hãy thử lại';
   else if (clientStage === 'launching') launchHint = 'Đang chờ Simulation Client mở';
-  else if (clientStage === 'running') launchHint = 'Mỗi lần chỉ mở một phiên';
+  else if (clientStage === 'running')
+    launchHint = describeStatus(session.status) ?? 'Mỗi lần chỉ mở một phiên';
 
   const notices: Notice[] = [];
   if (!server.online)
@@ -250,6 +248,24 @@ function HomeContent({
         onProfile={onProfile}
       />
 
+      {session.error && (
+        <p
+          role="alert"
+          className="-mb-2 flex animate-in items-center gap-3 rounded-full bg-destructive-soft py-2 pr-2 pl-4 text-sm text-destructive duration-300 fade-in-0 slide-in-from-top-2"
+        >
+          <TriangleAlert className="size-4 shrink-0" />
+          <span className="flex-1">{session.error}</span>
+          <button
+            type="button"
+            aria-label="Đóng thông báo"
+            onClick={session.dismissError}
+            className="grid size-7 place-items-center rounded-full hover:bg-destructive/10"
+          >
+            <X className="size-4" />
+          </button>
+        </p>
+      )}
+
       <div className="flex min-h-0 flex-1 gap-3.5">
         <div className="flex min-w-0 flex-1 animate-[rise_.8s_var(--ease-out-expo)_.05s_both]">
           <HeroStage
@@ -266,7 +282,7 @@ function HomeContent({
                   clientStage={clientStage}
                   launchBlocked={launchBlocked}
                   launchHint={launchHint}
-                  onLaunch={() => setClientStage('launching')}
+                  onLaunch={() => session.launch()}
                 />
               </div>
             }
@@ -311,11 +327,7 @@ function HomeContent({
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            className="underline"
-            onClick={() => setClientStage(clientStage === 'closed' ? 'running' : 'closed')}
-          >
+          <button type="button" className="underline" onClick={session.toggleDemo}>
             {clientStage === 'closed' ? 'Giả lập đang chạy' : 'Về chưa mở'}
           </button>
         </div>

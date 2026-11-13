@@ -153,8 +153,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       >
         <AlertDialog.Portal>
           <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-background/75" />
-          <AlertDialog.Content className="fixed top-1/2 left-1/2 z-[61] w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-3xl border bg-card p-6 shadow-xl">
-            <AlertDialog.Title className="text-lg font-semibold">
+          <AlertDialog.Content className="fixed top-1/2 left-1/2 z-[61] w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-[28px] bg-card p-7 shadow-float">
+            <AlertDialog.Title className="text-xl font-extrabold tracking-tight">
               {confirmLogout ? 'Đăng xuất khi mô phỏng đang chạy' : 'Phiên đăng nhập'}
             </AlertDialog.Title>
             <AlertDialog.Description className="mt-2 text-sm leading-6 text-muted-foreground">
