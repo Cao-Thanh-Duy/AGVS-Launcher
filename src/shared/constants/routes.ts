@@ -7,4 +7,5 @@ export const ROUTES = {
   results: '/results',
   vehicles: '/vehicles',
   settings: '/settings',
+  help: '/help',
 } as const;

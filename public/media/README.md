@@ -18,3 +18,14 @@ bắt buộc ghi nguồn), cùng nguồn với trailer của AGVS_Web:
 | `scenarios/night-rain.jpg`     | https://www.pexels.com/video/lufthansa-airplane-at-night-on-wet-tarmac-34218917/        |
 
 Có ảnh chụp từ Unity thì thay file (giữ tên) để Launcher dùng hình của chính bản mô phỏng.
+
+## Ảnh render từ Unity (L-UI-09)
+
+Ảnh tách nền (WebP có kênh alpha) chụp từ model trong dự án Unity AGVS — tài sản của nhóm, không cần ghi nguồn ngoài:
+
+| File                               | Nội dung                                          |
+| ---------------------------------- | ------------------------------------------------- |
+| `brand/agvs-icon.png`              | Logo AGVS (trắng + xanh) 128 px, đặt trên nền đen |
+| `vehicles/pushback-a320-f16d.webp` | F16D + towbar đẩy A320, nhìn ngang (mũi trái)     |
+| `vehicles/f16d-side.webp`          | BLISS-FOX F16D nhìn ngang                         |
+| `vehicles/f4d-side.webp`           | BLISS-FOX F4D góc 3/4                             |

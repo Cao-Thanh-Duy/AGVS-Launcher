@@ -29,7 +29,7 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | L-01 Đăng nhập: 3 vai trò, ô Ghi nhớ, lỗi theo mã, bắt đổi mật khẩu         | UI cũ (chỉ Trainee) → sửa ở L-UI-01                              |
 | L-02 Trang chủ: người dùng + vai trò, phiên bản, cập nhật, Launch, bài giao | UI cũ (dashboard giả) → làm lại L-UI-02                          |
-| P-01 Hồ sơ + đổi mật khẩu (kể cả bắt buộc lần đầu)                          | Chưa (L-UI-03)                                                   |
+| P-01 Hồ sơ + đổi mật khẩu (kể cả bắt buộc lần đầu)                          | Đã nối API trong LCH-01                                          |
 | Kiểm tra / tải bản mô phỏng, đối chiếu SHA-256, bản bắt buộc khoá Launch    | Chưa (1.10, CB-3.2)                                              |
 | Mở Unity bằng **vé dùng một lần**, Launcher **luôn mở** + trạng thái + khay | Chưa (1.10, CB-3.2, L-UI-04, L-UI-05)                            |
 | Bài được giao / Kết quả / Thư viện xe 360° trên thanh bên                   | **Không thuộc Launcher** (Unity S-04, S-07, S-03) → ẩn ở L-UI-06 |
@@ -38,7 +38,7 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 
 | Mảng          | Dùng                                                                    | Ghi chú                                                         |
 | ------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Desktop shell | **Tauri v2** (Rust, WebView2 trên Windows)                              | `src-tauri/`; cần Rust + MSVC Build Tools để chạy/đóng gói      |
+| Desktop shell | **Tauri v2** (Rust, WebView2 trên Windows)                              | `src-tauri/`; cần Rust 1.90+ và MSVC Build Tools                |
 | Build web     | Vite 8, TypeScript 5.9 `strict` + `noUncheckedIndexedAccess`            | Node ≥ 22; dev server cổng **1420** (cố định cho Tauri)         |
 | UI            | React 19                                                                |                                                                 |
 | Style         | **Tailwind CSS v4** + **shadcn/ui** (Radix, `class-variance-authority`) | Token ở `src/shared/styles/globals.css`; `components.json`      |
@@ -46,7 +46,8 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 | Router        | React Router 8 — **`createHashRouter`**                                 | App chạy từ file tĩnh, không có server trả index.html           |
 | Server state  | TanStack Query 5                                                        | Mọi lấy dữ liệu qua `useQuery`/`useMutation`                    |
 | HTTP          | axios — instance duy nhất `src/api/client.ts`                           | Giống AGVS_Web                                                  |
-| Font          | Be Vietnam Pro, JetBrains Mono — self-host `@fontsource`                | Không dùng CDN (app phải chạy offline)                          |
+| Auth desktop  | `reqwest` + `tokio` trong Rust, `windows-sys` cho Win32                 | Giữ token trong Rust, dùng Credential Manager và gửi WM_CLOSE   |
+| Font          | Manrope (variable), JetBrains Mono — self-host `@fontsource-variable`   | Không dùng CDN (app phải chạy offline); Manrope có tiếng Việt   |
 | Tự cập nhật   | `tauri-plugin-updater`, `tauri-plugin-process`                          | Launcher tự cập nhật từ gói ký (BR-45)                          |
 | Chất lượng    | ESLint 10 (flat), Prettier 3 + `prettier-plugin-tailwindcss`, husky     | pre-commit: lint-staged; pre-push: chặn `main` + lint/typecheck |
 
@@ -68,9 +69,11 @@ npm run format       # prettier toàn repo
 Cài Rust trên Windows: `winget install Rustlang.Rustup` + Visual Studio Build Tools (workload "Desktop development
 with C++"). WebView2 có sẵn trên Windows 10/11.
 
-Biến môi trường: `.env.development` (trỏ Prism mock của AGVS_Web cổng 4010), `.env.production`. Ghi đè trên máy mình →
-`.env.development.local`. Biến mới: khai báo ở `src/vite-env.d.ts` + `.env.example`, đọc qua
-`src/shared/constants/env.ts`. **Không đặt secret vào `VITE_*`** (bị đóng gói vào app).
+Biến môi trường: `.env.development` (Backend thật ở `http://localhost:5000/api/v1`) và `.env.production`.
+Ghi đè ở `.env.development.local` hoặc đặt `VITE_API_URL` trước khi chạy `npm run tauri:dev`.
+`src-tauri/build.rs` nạp URL vào lúc biên dịch. Bản phát hành dùng HTTPS, còn HTTP loopback dành cho bản debug.
+Biến mới dùng ở UI khai báo ở `src/vite-env.d.ts` + `.env.example`, đọc qua `src/shared/constants/env.ts`.
+**Không đặt secret vào `VITE_*`** (bị đóng gói vào app).
 
 ## 4. Cấu trúc thư mục
 
@@ -79,8 +82,8 @@ src/
 ├─ app/                    # khởi động: router.tsx, providers.tsx, AppShell.tsx (khung sau đăng nhập)
 ├─ api/                    # client.ts (axios, toApiError) — dùng chung
 ├─ components/
-│  ├─ ui/                  # shadcn/ui: button, input, card, badge, avatar, tooltip, checkbox, label, skeleton
-│  └─ layout/              # TitleBar (thanh tiêu đề tự vẽ), IconRail (thanh icon dọc)
+│  ├─ ui/                  # shadcn/ui: button, input, card, badge, avatar, tooltip, checkbox, switch, popover, label, skeleton
+│  └─ layout/              # WindowFrame (thanh tiêu đề + khung bo góc), TitleBar, IconRail (thanh điều hướng dọc)
 ├─ features/<name>/        # MỖI tính năng một thư mục, tự chứa
 │  ├─ api/                 #   hàm gọi API + hook React Query (<name>Api.ts)
 │  ├─ components/          #   component chỉ feature này dùng
@@ -89,7 +92,8 @@ src/
 │  ├─ types/               #   type riêng feature
 │  └─ index.ts             #   PUBLIC API — nơi khác chỉ import từ đây
 ├─ shared/
-│  ├─ components/          # component dùng ≥ 2 feature (ComingSoon)
+│  ├─ components/          # component dùng ≥ 2 feature (ComingSoon, StatusPill)
+│  ├─ hooks/               # hook dùng chung (useServerStatus)
 │  ├─ constants/           # env.ts, routes.ts, media.ts
 │  ├─ icons/               # AgvsIcons.tsx — icon riêng AGVS
 │  ├─ lib/                 # utils.ts (cn), format.ts (vi-VN), tauri.ts (API cửa sổ, chạy được cả ngoài Tauri)
@@ -133,25 +137,30 @@ components, shared ──╳──▶ features
 - Hàm gọi API ở `features/<name>/api/<name>Api.ts`, dùng `http` từ `@/api/client`. Component không gọi axios.
 - queryKey: `[feature, resource, ...params]`. Lỗi chuẩn `{ code, message, details[] }` → `toApiError()`; hiển
   thị theo `code`, nói chuyện gì xảy ra + làm gì tiếp.
-- CB-3.1: đăng nhập và Home dùng **dữ liệu giả** trong `authApi.ts` / `homeApi.ts` (ghi rõ cách thử lỗi trong file).
+- Home (L-UI-09): app desktop gọi command Rust `client_get` (chỉ `client/version`, `client/exercises`) và `server_health`
+  (`GET /health`) bằng URL + token của Rust; chạy trên trình duyệt thì `homeApi.ts` dùng dữ liệu giả. Đăng nhập, kiểm tra
+  phiên, đổi mật khẩu và đăng xuất dùng `authApi.ts` gọi command Rust. Bản trên máy và tải/cài vẫn giả lập (CB-3.2).
 - Việc cần quyền hệ thống (tải file, kiểm tra SHA-256, mở Unity, lưu token an toàn) → **command Rust** trong
   `src-tauri/src/commands/`, UI gọi `invoke()`. Không lưu token trong `localStorage`.
 
-### Đăng nhập, phiên, mở Unity (đã chốt — SRS v6.5, Backend task 1.21)
+### Đăng nhập, phiên, mở Unity (SRS v7.0, Backend task 1.21)
 
 - `POST /auth/login { username, password, client: "launcher", rememberMe }`. **Ghi nhớ** (mặc định tắt, BR-44): bật →
   lưu refresh token vào **Windows Credential Manager** (command Rust); tắt → không lưu gì, đóng Launcher là đăng xuất.
   Không bao giờ lưu mật khẩu. Quên mật khẩu: không tự khôi phục — Admin cấp mật khẩu tạm.
 - Access token 15 phút, refresh xoay vòng (`/auth/refresh` gửi `refreshToken` trong body), phiên tối đa 8 giờ (BR-02).
+  Các command xác thực dùng chung khóa phiên trong Rust. Khi bật Ghi nhớ, mỗi lần xoay cập nhật refresh token
+  và giữ nguyên thời điểm hết phiên trong Windows Credential Manager. WebView chỉ nhận hồ sơ người dùng.
   Sai 5 lần / 15 phút → `AUTH_ACCOUNT_LOCKED` (`lockedUntil`), đếm chung với Portal (BR-01).
 - **Một phiên Launcher / tài khoản** (BR-43): đăng nhập ở máy khác → máy cũ nhận 401 `AUTH_SESSION_REPLACED` → hiện
-  MSG-80, đóng Unity, về L-01.
+  MSG-80, đóng Unity, về L-01. Launcher gọi `GET /me` mỗi 30 giây khi có phiên và khi cửa sổ lấy lại focus.
 - **Mở Unity** (3.8.2): `POST /auth/launch-ticket` → chạy `AGVS.exe --launch-ticket=<vé> --api=<url> [--exercise] [--lang]`
   (vé 60 giây, dùng 1 lần). **Không truyền access token qua dòng lệnh.** Chỉ 1 Unity mỗi Launcher (BR-03).
 - **Launcher luôn mở** khi Unity chạy (BR-42): thu xuống khay, nút X chỉ ẩn; đọc
   `%LOCALAPPDATA%\AGVS\client-status.json` (Unity ghi, không chứa token) để hiện trạng thái trên L-02 và tooltip khay.
   Thoát / Đăng xuất khi đang có phiên → **MSG-79** → gửi tín hiệu đóng cửa sổ Unity (không kill) để Unity lưu phiên
-  ABORTED. Launcher crash → Unity chạy tiếp bằng token riêng.
+  ABORTED. LCH-01 tìm tiến trình `AGVS.exe` trong phiên Windows hiện tại và đợi tiến trình thoát trước khi gọi
+  API đăng xuất để Unity còn token gửi kết quả. Launcher crash → Unity chạy tiếp bằng token riêng.
 - Cập nhật: `GET /client/version` (`mandatory` → khoá Launch tới khi cài xong, BR-03), tải gói, đối chiếu SHA-256.
 - **Launcher tự cập nhật** (BR-45): `features/launcher-update` gọi `checkLauncherUpdate()` lúc khởi động, trước L-01; plugin hỏi
   `GET /launcher/update` và kiểm tra chữ ký bằng `plugins.updater.pubkey`. Bản `mandatory` phải cài xong mới đăng nhập; bản thường bỏ
@@ -161,29 +170,42 @@ components, shared ──╳──▶ features
 
 ## 8. Phong cách giao diện
 
-**Ý tưởng chung:** launcher kiểu game — cửa sổ tối, ảnh sân đỗ thật làm nền lớn bo góc, chữ trắng to, viên kính
-mờ, **một** màu nhấn cam cháy giống AGVS_Web.
+**Ý tưởng chung (L-UI-09, Duy chốt 13/11):** giao diện sáng "xám công nghiệp" — cửa sổ xám, khung xám nhạt bo góc,
+thẻ trắng ngà bo lớn (28px), chữ Manrope đậm, hành động chính là **viên mực đen** có vòng tròn trắng chứa icon.
+Hình xe và tàu bay là **ảnh tách nền render từ model Unity** của AGVS (`public/media/images/vehicles`). Logo: bản
+trắng gốc `AGVS_Material/AGVS_Image/Logo/02_AGVS_Icon_OnNavy_Transparent` — luôn đặt trên ô tối `bg-logo`; icon app + icon bộ cài
+(`src-tauri/icons`, `bundle.windows.nsis.installerIcon`) sinh bằng `npx tauri icon` từ bản `02_…_OnNavy_Background` bo góc
+(logo trắng trên ô navy để nhìn rõ trên mọi nền Explorer/taskbar).
 
-| Token (globals.css)              | Giá trị                 | Dùng cho                                                   |
-| -------------------------------- | ----------------------- | ---------------------------------------------------------- |
-| `background` / `foreground`      | `#0a0b0d` / `#f2f1ee`   | nền cửa sổ / chữ                                           |
-| `card`, `secondary`, `muted`     | `#121418`, `#1b1e24`, … | thẻ, nút phụ, nền nhạt                                     |
-| `primary` / `primary-foreground` | `#f2f1ee` / `#0a0a0a`   | **hành động chính** (nút trắng chữ mực) — mỗi màn tối đa 1 |
-| `brand` / `brand-strong`         | `#cf8047` / `#b15f2c`   | logo, điểm số, mục đang chọn, cột hôm nay                  |
-| `ok` / `warn` / `destructive`    | xanh lá / vàng / đỏ     | trạng thái (máy chủ, cập nhật, đạt/không đạt, lỗi)         |
-| `border`, `input`, `ring`        | trắng 8% / 12%, `brand` | viền, ô nhập, focus                                        |
-| `rail`                           | `#0e1013`               | thanh icon dọc                                             |
+**Hai chế độ sáng / tối** (nút trên Đăng xuất ở `IconRail`, lưu `localStorage` khoá `agvs.theme`, `useTheme`): lớp `.dark` trên
+`<html>` ghi đè token ở `globals.css`; hành động chính đảo thành viên sáng chữ tối. Đổi chế độ lan ra thành vòng tròn từ nút
+(View Transitions API). Không viết `bg-white` / `bg-black` cứng — dùng token (`bg-card`, `hover:bg-foreground/[0.07]`).
 
-- Cửa sổ **không viền** (`decorations: false`): luôn có `TitleBar` (vùng kéo + thu nhỏ/phóng to/đóng) ở mỗi màn.
-- Bố cục sau đăng nhập: `IconRail` trái (84px) + nội dung trong khung ảnh bo `2rem`, chừa 40px trên cho thanh tiêu
-  đề. Thẻ dùng `Card` (kính tối, bo `rounded-3xl`), tiêu đề thẻ chữ hoa nhỏ giãn chữ.
-- Chữ: Be Vietnam Pro; JetBrains Mono chỉ cho số phiên bản, mã. Tiêu đề lớn được viết HOA (tên bài ở Home).
-- Ảnh: ảnh thật trong `public/media` (có ghi nguồn), làm tối bằng gradient để chữ đọc được. Icon nghiệp vụ AGVS vẽ
-  riêng trong `AgvsIcons.tsx` (nét 1.8, khung 24); icon tiện ích dùng lucide.
-- Chuyển động: vào màn trượt + hiện dần (`animate-in` của tw-animate-css, có delay so le), ảnh nền zoom chậm
-  (`kenburns`). Tôn trọng `prefers-reduced-motion` (đã chặn trong globals.css).
+| Token (globals.css)                     | Giá trị                            | Dùng cho                                                       |
+| --------------------------------------- | ---------------------------------- | -------------------------------------------------------------- |
+| `background` / `frame` / `surface`      | `#bfc1c4` / `#d6d6d6` / `#e8e8e8`  | nền cửa sổ / khung bo góc / sân khấu Home                      |
+| `foreground`, `muted-foreground`        | `#0e0f11`, `#5c5f64`               | chữ / chữ phụ                                                  |
+| `card`, `secondary`, `muted`, `rail`    | `#f3f3f3`, `#e6e6e6`, `#dcdcdc`, … | thẻ, ô nhập + nút phụ, nền nhạt, viên điều hướng               |
+| `primary` / `primary-foreground`        | `#0e0f11` / `#ffffff`              | **hành động chính** (viên đen) — mỗi màn tối đa 1              |
+| `brand` / `brand-strong`                | `#93a9bd` / `#6f889f`              | xanh thép — thẻ Bài được giao                                  |
+| `gold`                                  | `#f7dd82`                          | chữ bản cập nhật / tiến độ tải trên nút đen                    |
+| `ok`, `warn`, `destructive` (+ `-soft`) | xanh lá / nâu cam / đỏ             | viên trạng thái: chữ đậm trên nền `-soft` (`StatusPill`)       |
+| `stage-fg`, `stage-sub`, `stage-chip`   | đổi theo `data-cond`               | chữ + chip trên sân khấu Home theo ngày / đêm / mưa / sương mù |
+
+- Cửa sổ **không viền** (`decorations: false`): mọi màn bọc trong `WindowFrame` (TitleBar 34px + khung bo góc).
+- Sau đăng nhập: `IconRail` trái (96px: logo tròn đen + viên sáng chứa nút; chấm đen **trượt** tới mục đang chọn)
+  - nội dung. Thanh điều hướng chỉ có mục của Launcher (Trang chủ, Hồ sơ, Hướng dẫn, Cài đặt, Đăng xuất).
+- Home: đầu trang (tên hệ thống, ô lọc bài, chuông thông báo, thẻ người dùng) · sân khấu `HeroStage` (slide bài được
+  giao tự chuyển 8 giây, xe lăn vào/ra, nền đổi theo điều kiện xem trước) · cột phải `AssignmentsPanel` + `SystemPanel`.
+  Nút chính ở chân sân khấu (`LaunchControl`) là **một nút** đổi vai: chưa cài → Tải · có bản mới (tùy chọn hay bắt buộc)
+  → Cập nhật · đang tải / xác minh / cài → tiến độ · lỗi → Thử lại · đã mới nhất → Vào mô phỏng.
+- Chữ: Manrope 400–800; JetBrains Mono chỉ cho số phiên bản, mã. Tiêu đề lớn `font-extrabold` giãn chữ âm.
+- Icon tiện ích dùng lucide (nét 1.8); icon nghiệp vụ AGVS vẽ riêng trong `AgvsIcons.tsx`.
+- Chuyển động: keyframe dùng chung ở `globals.css` (`rise`, `float`, `stage-in/out`, `roll-in`, `shimmer`, `rain-fall`,
+  `fog-drift`, `twinkle`, `ping-soft`, `ring-out`, `bell-ring`), gọi bằng `animate-[tên_thời-gian_easing_delay_both]`,
+  vào màn so le 80–150ms. Easing `ease-out-expo` cho trượt, `ease-spring` cho nảy. Tôn trọng `prefers-reduced-motion`.
 - Truy cập: mọi nút chỉ có icon phải có `aria-label` + tooltip; lỗi form `role="alert"` gắn `aria-describedby`;
-  trạng thái không chỉ báo bằng màu (kèm chữ hoặc `sr-only`).
+  trạng thái không chỉ báo bằng màu (luôn kèm chữ).
 - Giọng văn: câu ngắn, theo góc nhìn học viên ("Vào mô phỏng", không "Launch"). Lỗi nói chuyện gì xảy ra + làm gì tiếp.
 
 ## 9. Git

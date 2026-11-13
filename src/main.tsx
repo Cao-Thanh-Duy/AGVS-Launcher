@@ -1,7 +1,4 @@
-import '@fontsource/be-vietnam-pro/400.css';
-import '@fontsource/be-vietnam-pro/500.css';
-import '@fontsource/be-vietnam-pro/600.css';
-import '@fontsource/be-vietnam-pro/700.css';
+import '@fontsource-variable/manrope';
 import '@fontsource-variable/jetbrains-mono';
 import '@/shared/styles/globals.css';
 
@@ -11,6 +8,9 @@ import { RouterProvider } from 'react-router/dom';
 
 import { AppProviders } from '@/app/providers';
 import { router } from '@/app/router';
+import { initTheme } from '@/shared/hooks/useTheme';
+
+initTheme();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Không tìm thấy #root trong index.html');

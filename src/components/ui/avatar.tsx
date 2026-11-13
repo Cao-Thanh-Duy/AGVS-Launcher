@@ -23,7 +23,7 @@ export function AvatarFallback({ className, ...props }: ComponentProps<typeof Av
   return (
     <AvatarPrimitive.Fallback
       className={cn(
-        'grid size-full place-items-center bg-gradient-to-br from-brand to-brand-strong text-sm font-semibold text-white',
+        'grid size-full place-items-center bg-primary text-xs font-bold text-primary-foreground',
         className,
       )}
       {...props}

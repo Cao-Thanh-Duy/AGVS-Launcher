@@ -2,13 +2,13 @@ import type { ComponentProps } from 'react';
 
 import { cn } from '@/shared/lib/utils';
 
-/** Thẻ panel tối. Dùng CardHeader/CardTitle/CardContent/CardFooter để giữ khoảng cách thống nhất. */
+/** Thẻ panel sáng bo lớn. Dùng CardHeader/CardTitle/CardContent/CardFooter để giữ khoảng cách thống nhất. */
 export function Card({ className, ...props }: ComponentProps<'div'>) {
   return (
     <div
       data-slot="card"
       className={cn(
-        'flex h-full flex-col gap-4 rounded-3xl border border-white/[0.06] bg-card/80 p-5 text-card-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.05)] backdrop-blur-xl',
+        'flex h-full flex-col gap-4 rounded-[28px] bg-card p-5 text-card-foreground shadow-float',
         className,
       )}
       {...props}

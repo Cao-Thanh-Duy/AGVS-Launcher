@@ -5,13 +5,16 @@
 
 ## Trạng thái task Launcher
 
-| Task          | Nội dung                                                                            | Trạng thái  | Ghi chú                                  |
-| ------------- | ----------------------------------------------------------------------------------- | ----------- | ---------------------------------------- |
-| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong     | 15/10 — chỉ UI + kiến trúc, dữ liệu giả  |
-| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | ✅ Xong     | Đã merge vào develop (#16)               |
-| L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                        | 🔄 Đang làm | UI + mock trên feature/L-UI-02-home (#9) |
-| L-UI-03…07    | UI Launcher: P-01, khay, thông báo, điều hướng, rà soát                             | ⏳ Chưa     | giao NQLanh (#10–#14)                    |
-| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | ⏳ Chưa     |                                          |
+| Task          | Nội dung                                                                            | Trạng thái         | Ghi chú                                              |
+| ------------- | ----------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------- |
+| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong            | 15/10 — chỉ UI + kiến trúc, dữ liệu giả              |
+| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | ✅ Xong            | Đã merge vào develop (#16)                           |
+| L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                        | ✅ Xong UI         | Đã merge vào develop (#18)                           |
+| L-UI-03       | P-01 hồ sơ và đổi mật khẩu                                                          | ✅ Đã nối API      | Trong LCH-01                                         |
+| L-UI-04…07    | Khay, thông báo, điều hướng, rà soát                                                | ⏳ Chưa            | giao NQLanh (#11–#14)                                |
+| LCH-01        | Auth thật, Ghi nhớ, đổi mật khẩu, kết thúc phiên                                    | 🔄 Đang nghiệm thu | 6/7 đạt. AR-07 chờ Unity gửi bản ghi trước khi thoát |
+| L-UI-09       | Giao diện Login + Home "xám công nghiệp", sáng/tối, animation, gộp LCH-01           | 🔄 Đang làm        | feature/L-UI-09-launcher-restyle                     |
+| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | 🔄 Đang làm        | Phần auth ở LCH-01                                   |
 
 ## Đang mở
 
@@ -21,16 +24,17 @@
       Admin bị từ chối `AUTH_ROLE_NOT_ALLOWED`; Trainee, Instructor, Training Manager được vào.
 - [x] Bản mô phỏng: `GET /client/version` (version, mandatory, downloadUrl, sha256, sizeBytes, releaseNotes, releasedAt).
 - [x] Vé mở Unity: `POST /auth/launch-ticket` → `{ ticket, expiresAt }`.
+- [ ] Danh sách bài được giao trên L-02 (tối đa 3 bài gần hạn: tên, xe, mã kịch bản, tàu bay, lớp, hạn — L-UI-09):
+      lấy từ `GET /client/exercises` (`assigned`); cần chốt có trả `vehicle`, `scenarioCode`, `aircraft` không.
 - [ ] Số bài được giao đang mở cho L-02: lấy từ `GET /client/exercises` (`assigned`) — dữ liệu Home dạng dashboard cũ
       (phút tập, điểm TB, kịch bản gần đây) **bỏ** theo SRS.
 
 ### Việc kỹ thuật còn treo
 
 - [ ] Launcher tự cập nhật: thay `agvs.example.com` trong `tauri.conf.json` bằng tên miền thật; khi có `launch_simulator`, chặn cài lúc Unity đang chạy.
-- [ ] **Máy dev chưa có Rust** → phần `src-tauri/` mới viết, CHƯA compile. Cài `winget install Rustlang.Rustup` +
-      VS Build Tools (C++) rồi chạy `npm run tauri:dev` để kiểm tra cửa sổ thật, thanh tiêu đề tự vẽ, quyền.
-- [ ] Lưu phiên đăng nhập: hiện chỉ giữ trong bộ nhớ. Làm command Rust lưu refresh token vào Windows Credential
-      Manager (keyring), không dùng `localStorage`.
+- [x] Máy dev của Duy đã có Rust 1.100 (13/11): `src-tauri/` compile được, `tauri:build` ra bộ cài NSIS.
+- [x] Lưu phiên đăng nhập bằng Windows Credential Manager khi Ghi nhớ, khôi phục bằng refresh xoay vòng (LCH-01).
+- [ ] Chạy lại AR-07 sau khi Unity gửi bản ghi `ABORTED` trước khi tiến trình thoát. Xem nhật ký 12/11.
 - [ ] Nút "Vào mô phỏng" chưa làm gì: cần command Rust `launch_simulator` (xin vé → mở Unity với `--launch-ticket`,
       theo dõi tiến trình, đọc file trạng thái, đóng lịch sự khi thoát).
 - [ ] Cập nhật bản mô phỏng: tải nền + kiểm tra SHA-256 + tiến độ trên TopBar.
@@ -38,6 +42,95 @@
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-11-13 · L-UI-09 · Giao diện Login + Home "xám công nghiệp"
+
+**Đã làm**: Duy chọn mockup Login + Main (Manrope, khung xám, viên đen) → code vào Launcher.
+
+- Token mới trong `globals.css` (sáng; `frame`, `surface`, `gold`, `*-soft`, `stage-*`), font Manrope variable thay
+  Be Vietnam Pro, component nền đổi theo (button, input viên tròn, card bo 28px, tooltip viên đen); thêm `switch`, `popover`.
+- `WindowFrame` (TitleBar 34px + khung bo góc) dùng cho mọi màn; `IconRail` mới có chấm đen trượt tới mục đang chọn;
+  nội dung đổi mục thì trượt lên + hiện dần.
+- Login: trái giới thiệu (A320 + F16D lăn vào, trôi nhẹ; dải Ngày/Đêm/Mưa/Sương mù tự chuyển và đổi sắc ảnh), phải thẻ
+  biểu mẫu (ô viên tròn có icon, công tắc Ghi nhớ, "Quên mật khẩu?" mở gợi ý, nút đen có mũi tên xoay, lỗi trượt xuống).
+- Home: `HomeHeader` (lọc bài, chuông thông báo rung khi có tin mới + popover, thẻ người dùng mở P-01), `HeroStage` (slide
+  bài được giao tự chuyển 8 giây có thanh tiến độ, xe cũ lăn ra trái / xe mới lăn vào từ phải, mũi tên + chấm chọn bài; nền
+  đổi mượt theo điều kiện: đêm có đèn sân đỗ nhấp nháy, mưa có vệt nước rơi, sương mù trôi), `ConditionToggle` (viên trượt,
+  phím mũi tên), `LaunchControl` (Vào mô phỏng / Cập nhật bắt buộc có vệt sáng quét / tùy chọn là nút tròn bung chữ khi rê /
+  đang tải có lớp vàng đầy dần + nút hủy / xác minh / cài / lỗi), `AssignmentsPanel` (số đếm chạy lên, bấm dòng để chiếu bài),
+  `SystemPanel` (máy chủ, phiên bản + kiểm tra cập nhật, phiên mô phỏng).
+- Ảnh xe/tàu bay tách nền render từ model Unity (`public/media/images/vehicles`, WebP), logo AGVS (`brand/agvs-icon.png`).
+
+**Quyết định**: thanh điều hướng bỏ Bài được giao / Kết quả / Thư viện xe (thuộc Unity theo 01 §1), còn Trang chủ, Hồ sơ,
+Hướng dẫn (màn chờ), Cài đặt, Đăng xuất. Điều kiện trên sân khấu chỉ là **xem trước** (đổi cảnh), không gửi sang Unity. Danh
+sách bài trên Home chỉ có tên, xe, mã kịch bản, hạn — không điểm số. Trạng thái máy chủ tạm theo `navigator.onLine` tới khi
+có API (1.10). Giảng viên / quản lý không có bài được giao: sân khấu giới thiệu F16D, F4D, đẩy lùi A320.
+
+**Kiểm tra**: `npm run lint` 0 warning, `npm run build` qua; chụp màn hình qua Edge headless ở 1280×800 và 1100×700: Login
+(trống, lỗi sai mật khẩu, đã điền + gợi ý quên mật khẩu), Home (tùy chọn, đêm + bắt buộc, mưa + đang tải, sương mù + sẵn
+sàng, popover thông báo). `npm run tauri:build` (tắt `createUpdaterArtifacts` vì máy không có khóa ký) ra bộ cài NSIS.
+
+**Bổ sung (Duy góp ý sau khi test)**: logo cửa sổ + icon app đổi sang logo AGVS trắng (từ AGVS_Material); nút sáng/tối trên
+Đăng xuất (bộ token `.dark`, đổi chế độ lan vòng tròn từ nút); gộp Cập nhật vào nút Play — bản tùy chọn cũng phải cập nhật
+mới vào được (Duy chốt; SRS cho phép dùng bản cũ, cần xác nhận lại khi rà SRS).
+
+**Gộp LCH-01 (PR #26 của Lanh) vào nhánh này (13/11, Duy yêu cầu nối Backend)**: giữ giao diện mới, lấy toàn bộ logic xác thực
+Rust (login, refresh, Ghi nhớ, đổi mật khẩu, MSG-79/80). Thêm command `client_get` (whitelist `client/version`,
+`client/exercises`) và `server_health`; Home trên app desktop hiện bài được giao + bản phát hành thật, trạng thái máy chủ thật.
+Backend chưa có bản phát hành → nút chính "Chưa có bản phát hành". `ClientExerciseDto` không có mã xe / mã kịch bản → Home
+chỉ hiện tên bài, lớp, hạn. Kiểm tra: chạy `target/debug/agvs-launcher.exe` với Backend local (`develop` 2007f80), WebView2
+mở cổng debug và tự đăng nhập: sai mật khẩu ra MSG-01, `trainee` vào Home, máy chủ Trực tuyến. Bản **release** chỉ nhận HTTPS
+nên cần tên miền thật mới đăng nhập được; test với Backend local dùng `npx tauri build --debug`.
+
+**Ảnh hưởng Agent-Rules**: 01 §2 (font), §4 (cấu trúc), §8 (viết lại phong cách giao diện, chế độ tối, logo); 03.
+
+**Gợi ý cho người làm tiếp**: PR #26, #27 của Lanh đụng `LoginPage`, `LoginForm`, `HomePage`, `AppShell` — rebase lên
+develop sau khi L-UI-09 merge và chuyển sang `WindowFrame` + token mới.
+
+### 2026-11-12 · LCH-01 · Kết quả nghiệm thu với Unity Windows
+
+**Kiểm tra**. Tauri trên Windows, Backend `develop` (`e00762a`) với PostgreSQL Docker và Unity `/main/develop`
+changeset `169`. Bản Windows test dùng tài nguyên TextMesh Pro cục bộ và vào thẳng T-02 sau đăng nhập.
+Vé được cấp qua API test vì nút Vào mô phỏng còn thuộc LCH-03. Launcher và Unity dùng chung phiên xác thực.
+
+**Kết quả**. LS-04, LS-06, AR-01, AR-02, AR-04 và AR-05 đạt. Ở LS-06, phiên bị thay hiển thị MSG-80 và
+`AGVS.exe` thật đóng. AR-07 chưa đạt yêu cầu gửi `ABORTED` trong luồng đăng xuất.
+
+**AR-07**
+
+1. Vào T-02 **Khởi động động cơ F4D** và chờ Backend ghi `IN_PROGRESS`. Bấm Đăng xuất trên Launcher rồi chọn
+   **Hủy** trong MSG-79. Unity tiếp tục chạy và phiên vẫn `IN_PROGRESS`.
+2. Bấm Đăng xuất lần nữa rồi xác nhận MSG-79. Launcher gửi `WM_CLOSE`, chờ `AGVS.exe` thoát, gọi
+   `POST /auth/logout` (`204`), xóa mục Credential Manager và trở về màn đăng nhập. PostgreSQL xác nhận hết
+   refresh token còn hiệu lực. Phiên tập vẫn `IN_PROGRESS` ngay sau khi Unity đóng.
+3. `LearnController.OnDestroy()` gọi `LearnSessionLink.Abort()`. Unity lưu bản ghi `LEFT` vào hàng đợi local,
+   rồi báo `UnityWebRequest system is not yet available or has already been shut down` khi gửi. Backend nhận
+   `POST /sessions/start` (`201`) và logout (`204`). Lần gửi bản ghi kết thúc chưa tới `POST /sessions` lúc thoát.
+4. Mở lại Unity với cùng tài khoản. `POST /sessions` trả `200` khi gửi bù và PostgreSQL chuyển đúng phiên đó
+   sang `ABORTED / LEFT / 0 điểm`.
+
+**Việc còn lại**. Unity cần hoàn tất lượt gửi khi hệ thống mạng còn hoạt động, trước khi tiến trình thoát.
+Chạy lại bước 1–2 và xác nhận PostgreSQL đã ghi `ABORTED / LEFT / 0 điểm` ngay khi Launcher trở về màn đăng nhập.
+
+**Ảnh hưởng Agent-Rules**. Cập nhật trạng thái nghiệm thu trong 03.
+
+### 2026-11-11 · LCH-01 · Xác thực Launcher với Backend
+
+**Đã làm**: nối login, refresh, kiểm tra phiên và logout qua Rust với `client: "launcher"`. Thêm Ghi nhớ bằng
+Windows Credential Manager, P-01 đổi mật khẩu, MSG-19 chờ 5 giây, MSG-79 xác nhận đóng mô phỏng và MSG-80 khi
+phiên bị thay. BE-03 (#88) đã vào Backend `develop` qua PR #98.
+
+**Quyết định**: React chỉ nhận hồ sơ. Phiên tối đa 8 giờ, refresh và đổi mật khẩu giữ nguyên thời điểm hết phiên.
+Launcher gửi `WM_CLOSE` tới cửa sổ `AGVS.exe` trong phiên Windows hiện tại. Khi người dùng xác nhận MSG-79,
+Launcher chờ Unity đóng trước khi thu hồi token để Unity có thể nộp phiên `ABORTED`.
+
+**Kiểm tra**: lint, build, format, cargo check và Tauri dev trên Windows. Qua LS-04, LS-06 (hai tiến trình
+Launcher), AR-01, AR-02, AR-03, AR-04, AR-05 trên Backend và PostgreSQL cục bộ. Đã kiểm tra MSG-03
+với tài khoản bị khóa và refresh khi access token hết hạn trong lúc Launcher đang mở. AR-07 đã kiểm tra
+Hủy/Xác nhận MSG-79, đóng cửa sổ thử và đăng xuất. Còn cần xác minh bản ghi `ABORTED` từ Unity thật.
+
+**Thay đổi hợp đồng API**: dùng các endpoint auth và profile hiện có.
+**Ảnh hưởng Agent-Rules**: 01 §1, §2, §3, §7; 03.
 
 ### 2026-11-07 · 0.4 · Agent-Rules khớp baseline v7.0
 

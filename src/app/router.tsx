@@ -20,6 +20,7 @@ export const router = createHashRouter([
       { path: ROUTES.results, element: <ComingSoon title="Kết quả" /> },
       { path: ROUTES.vehicles, element: <ComingSoon title="Thư viện xe 360°" /> },
       { path: ROUTES.settings, element: <ComingSoon title="Cài đặt" /> },
+      { path: ROUTES.help, element: <ComingSoon title="Hướng dẫn" /> },
     ],
   },
   { path: '*', element: <Navigate to={ROUTES.login} replace /> },

@@ -4,7 +4,7 @@ import { env } from '@/shared/constants/env';
 
 /**
  * Axios instance dùng chung — giống AGVS_Web. Feature KHÔNG tự tạo axios/fetch riêng.
- * Task sau: gắn access token sau đăng nhập, làm mới khi 401, lưu token an toàn qua Rust (không localStorage).
+ * Các lệnh xác thực của desktop dùng Rust để token không đi qua WebView.
  */
 export const http = axios.create({
   baseURL: env.apiUrl,
@@ -16,8 +16,10 @@ export const http = axios.create({
 export interface ApiError {
   code: string;
   message: string;
-  details: unknown[];
-  lockedUntil?: string;
+  details: { field: string; message: string }[];
+  status?: number;
+  sessionEnded?: boolean;
+  clientCloseFailed?: boolean;
 }
 
 /** Lấy ApiError từ lỗi axios; null nếu là lỗi mạng/timeout. */

@@ -7,4 +7,14 @@ export const MEDIA = {
     towbarConnect: '/media/images/scenarios/towbar-connect.jpg',
     nightRain: '/media/images/scenarios/night-rain.jpg',
   },
+  // Ảnh tách nền render từ model Unity của AGVS (L-UI-09)
+  brand: {
+    // Logo AGVS gốc: AGVS_Material/AGVS_Image/Logo (02 trắng) — nền trong suốt
+    iconWhite: '/media/images/brand/agvs-icon-white.png',
+  },
+  vehicles: {
+    pushbackA320: '/media/images/vehicles/pushback-a320-f16d.webp',
+    f16dSide: '/media/images/vehicles/f16d-side.webp',
+    f4dSide: '/media/images/vehicles/f4d-side.webp',
+  },
 } as const;

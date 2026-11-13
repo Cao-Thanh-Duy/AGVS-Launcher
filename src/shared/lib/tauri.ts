@@ -1,5 +1,5 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { isTauri } from '@tauri-apps/api/core';
+import { invoke, isTauri } from '@tauri-apps/api/core';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check } from '@tauri-apps/plugin-updater';
 
@@ -8,6 +8,7 @@ import { check } from '@tauri-apps/plugin-updater';
  * không làm gì — để dựng giao diện mà không cần Rust.
  */
 export const inTauri = isTauri();
+export const invokeDesktop = invoke;
 
 export const appWindow = {
   minimize: () => (inTauri ? getCurrentWindow().minimize() : Promise.resolve()),
