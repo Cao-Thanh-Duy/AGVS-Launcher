@@ -39,13 +39,20 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico"
+      }
+    }
   },
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEyMDQ1RTQyNTc5RTU3ODUKUldTRlY1NVhRbDRFb2k4Y3AwUjRhbGkraTE4bGNVWjM2aDFQbzNpV0dIY2JFeEZPSHhacDQ0aU4K",
       "endpoints": ["https://agvs.example.com/api/v1/launcher/update"],
-      "windows": { "installMode": "passive" }
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
