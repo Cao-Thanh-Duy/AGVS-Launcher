@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 
 import { IconRail } from '@/components/layout/IconRail';
 import { WindowFrame } from '@/components/layout/WindowFrame';
@@ -8,7 +8,6 @@ import { ROUTES } from '@/shared/constants/routes';
 /** Khung sau đăng nhập: thanh điều hướng trái + vùng nội dung. Chưa đăng nhập → về màn Login. */
 export function AppShell() {
   const { session, logout } = useAuth();
-  const navigate = useNavigate();
   const { pathname } = useLocation();
 
   if (!session) return <Navigate to={ROUTES.login} replace />;
@@ -16,12 +15,8 @@ export function AppShell() {
 
   return (
     <WindowFrame>
-      <IconRail
-        onLogout={() => {
-          logout();
-          void navigate(ROUTES.login, { replace: true });
-        }}
-      />
+      {/* logout của AuthProvider tự xử lý MSG-79 (Unity đang chạy) rồi đưa về L-01 */}
+      <IconRail onLogout={logout} />
       {/* key theo đường dẫn: đổi mục trên thanh điều hướng thì nội dung trượt lên + hiện dần */}
       <main
         key={pathname}

@@ -8,11 +8,12 @@
 nvm use            # Node 22+
 npm install
 npm run dev        # giao diện trên trình duyệt: http://localhost:1420 (không cần Rust)
-npm run tauri:dev  # cửa sổ desktop thật (cần Rust + MSVC Build Tools)
+npm run tauri:dev  # cửa sổ desktop thật (cần Rust 1.90+ và MSVC Build Tools)
 ```
 
-Đăng nhập thử (dữ liệu giả): tên bất kỳ + mật khẩu bất kỳ. Mật khẩu `sai` → báo sai mật khẩu; tên `instructor` →
-báo sai vai trò.
+Để thử đăng nhập, chạy Backend và PostgreSQL rồi mở cửa sổ desktop. Mặc định Launcher gọi
+`http://localhost:5000/api/v1`. Đặt `VITE_API_URL` trong `.env.development.local` nếu dùng địa chỉ khác,
+sau đó chạy lại `npm run tauri:dev`. Dùng tài khoản Trainee, Instructor hoặc Training Manager từ Backend.
 
 | Lệnh                  | Việc                             |
 | --------------------- | -------------------------------- |

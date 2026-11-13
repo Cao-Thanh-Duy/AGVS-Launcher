@@ -12,11 +12,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
   );
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <TooltipProvider>
-          <LauncherUpdateGate>{children}</LauncherUpdateGate>
-        </TooltipProvider>
-      </AuthProvider>
+      <TooltipProvider>
+        <LauncherUpdateGate>
+          <AuthProvider>{children}</AuthProvider>
+        </LauncherUpdateGate>
+      </TooltipProvider>
     </QueryClientProvider>
   );
 }

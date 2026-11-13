@@ -1,6 +1,6 @@
 import { Server } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Navigate } from 'react-router';
 
 import { WindowFrame } from '@/components/layout/WindowFrame';
 import { StatusPill } from '@/shared/components/StatusPill';
@@ -24,8 +24,7 @@ const CYCLE_MS = 3200;
 
 /** Màn đăng nhập L-01: trái giới thiệu (xe kéo đẩy lùi A320), phải thẻ biểu mẫu. Đã đăng nhập → vào Home. */
 export function LoginPage() {
-  const { session, login } = useAuth();
-  const navigate = useNavigate();
+  const { session, restoring } = useAuth();
   const server = useServerStatus();
   const [cond, setCond] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -138,12 +137,14 @@ export function LoginPage() {
               Dùng tài khoản đào tạo do trung tâm cấp.
             </p>
           </div>
-          <LoginForm
-            onSuccess={(s) => {
-              login(s);
-              void navigate(s.user.mustChangePassword ? ROUTES.profile : ROUTES.home, { replace: true });
-            }}
-          />
+          {restoring ? (
+            <p role="status" className="flex items-center gap-2.5 text-sm text-muted-foreground">
+              <span className="size-4 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
+              Đang kiểm tra phiên đăng nhập…
+            </p>
+          ) : (
+            <LoginForm />
+          )}
         </div>
 
         <footer className="flex items-center justify-between border-t border-border pt-4 text-xs text-muted-foreground">

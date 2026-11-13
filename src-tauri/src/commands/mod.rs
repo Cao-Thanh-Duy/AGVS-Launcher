@@ -1,5 +1,9 @@
 use serde::Serialize;
 
+pub mod auth;
+mod credentials;
+mod simulator;
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {

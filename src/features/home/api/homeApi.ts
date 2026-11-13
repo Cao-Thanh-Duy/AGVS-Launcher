@@ -1,14 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
-import type { HomeOverview, UpdatePreview, UpdateStage } from '../types';
+import { toApiError } from '@/api/client';
+import { inTauri, invokeDesktop } from '@/shared/lib/tauri';
 
-// L-UI-02 chỉ mô phỏng dữ liệu; API phiên bản, tải gói và command Rust thuộc 1.10 / CB-3.2.
+import type { AssignmentItem, HomeOverview, UpdatePreview, UpdateStage } from '../types';
+
+/*
+ * App desktop: lấy bản phát hành + bài được giao thật qua command Rust `client_get` (token ở Rust).
+ * Chạy trên trình duyệt (npm run dev): dữ liệu giả MOCK để dựng giao diện.
+ * Bản trên máy (installedVersion) và tải / SHA-256 / cài vẫn giả lập — thuộc CB-3.2.
+ */
 const MOCK: HomeOverview = {
   installedVersion: '1.4.2',
   publishedVersion: '1.5.0',
   packageSizeBytes: 256 * 1024 * 1024,
-  // Task 1.10: lấy từ GET /client/exercises (assigned) — xem 03 "Cần chốt với Backend".
+  releaseMandatory: false,
+  source: 'preview',
   assignments: {
     openCount: 3,
     items: [
@@ -45,12 +53,64 @@ const MOCK: HomeOverview = {
 
 export const homeKeys = { overview: ['home', 'overview'] as const };
 
+interface ClientVersionDto {
+  version: string;
+  mandatory: boolean;
+  sizeBytes: number | string;
+}
+
+interface ClientExerciseDto {
+  exerciseId: string;
+  exerciseName: string;
+  assignmentId: string | null;
+  className: string | null;
+  dueAt: string | null;
+}
+
+const MAX_ITEMS = 3;
+
+async function getOverviewServer(): Promise<HomeOverview> {
+  const [version, exercises] = await Promise.all([
+    invokeDesktop<ClientVersionDto>('client_get', { resource: 'version' }).catch((failure: unknown) => {
+      // Chưa phát hành bản nào: không phải lỗi của trang chủ
+      if (toApiError(failure)?.code === 'NOT_FOUND') return null;
+      throw failure;
+    }),
+    invokeDesktop<{ assigned: ClientExerciseDto[] }>('client_get', { resource: 'exercises' }),
+  ]);
+  // Hạn gần nhất lên trước; bài không có hạn xuống cuối
+  const assigned = [...exercises.assigned].sort(
+    (a, b) => (a.dueAt ? Date.parse(a.dueAt) : Infinity) - (b.dueAt ? Date.parse(b.dueAt) : Infinity),
+  );
+  const items: AssignmentItem[] = assigned.slice(0, MAX_ITEMS).map((e) => ({
+    id: e.assignmentId ?? e.exerciseId,
+    title: e.exerciseName,
+    vehicle: null,
+    scenarioCode: null,
+    aircraft: null,
+    className: e.className,
+    dueAt: e.dueAt,
+  }));
+  return {
+    installedVersion: null,
+    publishedVersion: version?.version ?? null,
+    packageSizeBytes: Number(version?.sizeBytes ?? 0),
+    releaseMandatory: version?.mandatory ?? false,
+    source: 'server',
+    assignments: { openCount: assigned.length, items },
+  };
+}
+
 function getOverviewMock(): Promise<HomeOverview> {
   return new Promise((resolve) => window.setTimeout(() => resolve(MOCK), 450));
 }
 
 export function useHomeOverview() {
-  return useQuery({ queryKey: homeKeys.overview, queryFn: getOverviewMock, staleTime: 60_000 });
+  return useQuery({
+    queryKey: homeKeys.overview,
+    queryFn: inTauri ? getOverviewServer : getOverviewMock,
+    staleTime: 60_000,
+  });
 }
 
 const DOWNLOAD_STEP = 16 * 1024 * 1024;
@@ -59,7 +119,9 @@ const DOWNLOAD_SPEED = 32 * 1024 * 1024;
 /** Các trạng thái có thể chọn trong bản dev để kiểm tra đủ giao diện mà không tải tệp thật. */
 export function useUpdatePreview(overview: HomeOverview): UpdatePreview {
   const [stage, setStage] = useState<UpdateStage>('checking');
-  const [offeredStage, setOfferedStage] = useState<'optional' | 'mandatory' | 'not-installed'>('optional');
+  const [offeredStage, setOfferedStage] = useState<'optional' | 'mandatory' | 'not-installed'>(
+    overview.releaseMandatory ? 'mandatory' : 'optional',
+  );
   const [installedVersion, setInstalledVersion] = useState(overview.installedVersion);
   const [downloadedBytes, setDownloadedBytes] = useState(0);
 
@@ -68,13 +130,15 @@ export function useUpdatePreview(overview: HomeOverview): UpdatePreview {
       const timer = window.setTimeout(
         () =>
           setStage(
-            installedVersion === null
-              ? 'not-installed'
-              : installedVersion === overview.publishedVersion
-                ? 'up-to-date'
-                : offeredStage === 'mandatory'
-                  ? 'mandatory'
-                  : 'optional',
+            overview.publishedVersion === null
+              ? 'no-release'
+              : installedVersion === null
+                ? 'not-installed'
+                : installedVersion === overview.publishedVersion
+                  ? 'up-to-date'
+                  : offeredStage === 'mandatory'
+                    ? 'mandatory'
+                    : 'optional',
           ),
         900,
       );
@@ -90,7 +154,7 @@ export function useUpdatePreview(overview: HomeOverview): UpdatePreview {
       const timer = window.setTimeout(() => {
         if (stage === 'verifying') setStage('installing');
         else {
-          setInstalledVersion(overview.publishedVersion);
+          if (overview.publishedVersion) setInstalledVersion(overview.publishedVersion);
           setStage('up-to-date');
         }
       }, 1400);

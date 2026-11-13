@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth, type Session } from '@/features/auth';
+import { ROLE_LABEL, useAuth, type Session } from '@/features/auth';
 import { MEDIA } from '@/shared/constants/media';
 import { ROUTES } from '@/shared/constants/routes';
 import { useServerStatus } from '@/shared/hooks/useServerStatus';
@@ -30,12 +30,6 @@ const PREVIEW_STAGES: { value: UpdateStage; label: string }[] = [
   { value: 'checksum-error', label: 'Lỗi checksum' },
   { value: 'not-installed', label: 'Chưa cài' },
 ];
-
-const ROLE_LABEL = {
-  Trainee: 'Học viên',
-  Instructor: 'Giảng viên',
-  'Training Manager': 'Quản lý đào tạo',
-} as const;
 
 // Giảng viên / quản lý không có bài được giao: sân khấu giới thiệu các phương tiện để trình diễn.
 const SHOWCASE: StageSlide[] = [
@@ -77,16 +71,30 @@ function slideOf(item: AssignmentItem, index: number): StageSlide {
     : item.vehicle === 'F4D'
       ? MEDIA.vehicles.f4dSide
       : MEDIA.vehicles.f16dSide;
+  const label = index === 0 ? 'Bài tiếp theo' : 'Bài được giao';
   return {
     key: item.id,
-    eyebrow: `${index === 0 ? 'Bài tiếp theo' : 'Bài được giao'} · Hạn ${formatDayMonth(item.dueAt)}`,
+    eyebrow: item.dueAt ? `${label} · Hạn ${formatDayMonth(item.dueAt)}` : label,
     title: item.title,
-    subtitle: `${item.scenarioCode} · lớp ${item.className} · xe kéo BLISS-FOX ${item.vehicle}`,
-    chips: [item.vehicle, ...(item.aircraft ? [item.aircraft] : [])],
+    subtitle: metaOf(item, true) || 'Bài được giảng viên giao trong lớp',
+    chips: [item.vehicle, item.aircraft, item.className].filter((c): c is string => Boolean(c)),
     image,
-    imageAlt: `Xe ${item.vehicle}${item.aircraft ? ' đẩy lùi máy bay' : ''}`,
+    imageAlt: item.vehicle
+      ? `Xe ${item.vehicle}${item.aircraft ? ' đẩy lùi máy bay' : ''}`
+      : 'Phương tiện mặt đất AGVS',
     fit: item.aircraft ? 'wide' : item.vehicle === 'F4D' ? 'tall' : 'vehicle',
   };
+}
+
+/** "PB-01 · lớp K18-01 · xe kéo BLISS-FOX F16D" — bỏ phần Backend chưa trả. */
+function metaOf(item: AssignmentItem, long = false) {
+  return [
+    item.scenarioCode,
+    item.className && `lớp ${item.className}`,
+    item.vehicle && (long ? `xe kéo BLISS-FOX ${item.vehicle}` : item.vehicle),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 function initialsOf(fullName: string) {
@@ -155,11 +163,14 @@ function HomeContent({
   const [condition, setCondition] = useState<StageCondition>('day');
   const [active, setActive] = useState(0);
   const [query, setQuery] = useState('');
-  const isTrainee = user.role === 'Trainee';
+  const isTrainee = user.role === 'TRAINEE';
 
   const slides = useMemo(
     () =>
-      isTrainee && overview.assignments.items.length > 0 ? overview.assignments.items.map(slideOf) : SHOWCASE,
+      isTrainee && overview.assignments.items.length > 0
+        ? overview.assignments.items.map(slideOf)
+        : // Học viên chưa có bài: vẫn giới thiệu phương tiện nhưng nói rõ là chưa được giao bài
+          SHOWCASE.map((s) => (isTrainee ? { ...s, eyebrow: 'Chưa có bài được giao' } : s)),
     [isTrainee, overview.assignments.items],
   );
 
@@ -168,8 +179,8 @@ function HomeContent({
       ? overview.assignments.items.map((item) => ({
           key: item.id,
           title: item.title,
-          meta: `${item.vehicle} · ${item.scenarioCode}`,
-          badge: formatDayMonth(item.dueAt),
+          meta: metaOf(item) || 'Bài được giao',
+          badge: item.dueAt ? formatDayMonth(item.dueAt) : 'Không hạn',
         }))
       : SHOWCASE.map((s) => ({ key: s.key, title: s.title, meta: s.subtitle, badge: s.chips[0] ?? '' }));
     const q = query.trim().toLowerCase();
@@ -187,7 +198,8 @@ function HomeContent({
   }, [clientStage]);
 
   let launchHint = 'Sẵn sàng vào mô phỏng';
-  if (update.installedVersion === null) launchHint = 'Cần cài bản mô phỏng trước';
+  if (update.stage === 'no-release') launchHint = 'Chưa có bản phát hành';
+  else if (update.installedVersion === null) launchHint = 'Cần cài bản mô phỏng trước';
   else if (update.stage === 'mandatory' || update.stage === 'optional')
     launchHint = 'Cập nhật bản mới để vào';
   else if (busyUpdate) launchHint = 'Đợi cập nhật hoàn tất';
@@ -210,7 +222,7 @@ function HomeContent({
   if (update.stage === 'mandatory' || update.stage === 'optional')
     notices.push({
       key: `update-${update.stage}`,
-      title: `Có bản mô phỏng ${overview.publishedVersion}`,
+      title: `Có bản mô phỏng ${overview.publishedVersion ?? ''}`,
       detail: `${formatMegabytes(overview.packageSizeBytes)} · cập nhật để vào mô phỏng`,
       tone: 'warn',
     });
@@ -218,8 +230,8 @@ function HomeContent({
   if (nearest)
     notices.push({
       key: `due-${nearest.id}`,
-      title: `${nearest.title} hết hạn ${formatDayMonth(nearest.dueAt)}`,
-      detail: `${nearest.scenarioCode} · lớp ${nearest.className}`,
+      title: nearest.dueAt ? `${nearest.title} hết hạn ${formatDayMonth(nearest.dueAt)}` : nearest.title,
+      detail: metaOf(nearest) || 'Bài được giao',
       tone: 'neutral',
     });
 

@@ -1,4 +1,4 @@
-import { Download, LoaderCircle, Play, RefreshCw, ShieldCheck, Wrench, X } from 'lucide-react';
+import { Ban, Download, LoaderCircle, Play, RefreshCw, ShieldCheck, Wrench, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { formatMegabytes } from '@/shared/lib/format';
@@ -42,7 +42,7 @@ export function LaunchControl({
   onLaunch: () => void;
 }) {
   const size = formatMegabytes(overview.packageSizeBytes);
-  const mode = modeOf(update, overview.publishedVersion, size);
+  const mode = modeOf(update, overview.publishedVersion ?? '', size);
 
   if (mode.kind === 'download') return <DownloadPill overview={overview} update={update} />;
   if (mode.kind === 'launch')
@@ -111,6 +111,13 @@ function modeOf(update: UpdatePreview, published: string, size: string): Mode {
       };
     case 'downloading':
       return { kind: 'download' };
+    case 'no-release':
+      return {
+        kind: 'busy',
+        title: 'Chưa có bản phát hành',
+        sub: 'Chờ quản trị viên phát hành Simulation Client',
+        icon: <Ban className="size-[17px]" />,
+      };
     case 'verifying':
       return {
         kind: 'busy',

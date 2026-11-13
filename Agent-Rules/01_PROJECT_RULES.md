@@ -29,7 +29,7 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | L-01 Đăng nhập: 3 vai trò, ô Ghi nhớ, lỗi theo mã, bắt đổi mật khẩu         | UI cũ (chỉ Trainee) → sửa ở L-UI-01                              |
 | L-02 Trang chủ: người dùng + vai trò, phiên bản, cập nhật, Launch, bài giao | UI cũ (dashboard giả) → làm lại L-UI-02                          |
-| P-01 Hồ sơ + đổi mật khẩu (kể cả bắt buộc lần đầu)                          | Chưa (L-UI-03)                                                   |
+| P-01 Hồ sơ + đổi mật khẩu (kể cả bắt buộc lần đầu)                          | Đã nối API trong LCH-01                                          |
 | Kiểm tra / tải bản mô phỏng, đối chiếu SHA-256, bản bắt buộc khoá Launch    | Chưa (1.10, CB-3.2)                                              |
 | Mở Unity bằng **vé dùng một lần**, Launcher **luôn mở** + trạng thái + khay | Chưa (1.10, CB-3.2, L-UI-04, L-UI-05)                            |
 | Bài được giao / Kết quả / Thư viện xe 360° trên thanh bên                   | **Không thuộc Launcher** (Unity S-04, S-07, S-03) → ẩn ở L-UI-06 |
@@ -38,7 +38,7 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 
 | Mảng          | Dùng                                                                    | Ghi chú                                                         |
 | ------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Desktop shell | **Tauri v2** (Rust, WebView2 trên Windows)                              | `src-tauri/`; cần Rust + MSVC Build Tools để chạy/đóng gói      |
+| Desktop shell | **Tauri v2** (Rust, WebView2 trên Windows)                              | `src-tauri/`; cần Rust 1.90+ và MSVC Build Tools                |
 | Build web     | Vite 8, TypeScript 5.9 `strict` + `noUncheckedIndexedAccess`            | Node ≥ 22; dev server cổng **1420** (cố định cho Tauri)         |
 | UI            | React 19                                                                |                                                                 |
 | Style         | **Tailwind CSS v4** + **shadcn/ui** (Radix, `class-variance-authority`) | Token ở `src/shared/styles/globals.css`; `components.json`      |
@@ -46,6 +46,7 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 | Router        | React Router 8 — **`createHashRouter`**                                 | App chạy từ file tĩnh, không có server trả index.html           |
 | Server state  | TanStack Query 5                                                        | Mọi lấy dữ liệu qua `useQuery`/`useMutation`                    |
 | HTTP          | axios — instance duy nhất `src/api/client.ts`                           | Giống AGVS_Web                                                  |
+| Auth desktop  | `reqwest` + `tokio` trong Rust, `windows-sys` cho Win32                 | Giữ token trong Rust, dùng Credential Manager và gửi WM_CLOSE   |
 | Font          | Manrope (variable), JetBrains Mono — self-host `@fontsource-variable`   | Không dùng CDN (app phải chạy offline); Manrope có tiếng Việt   |
 | Tự cập nhật   | `tauri-plugin-updater`, `tauri-plugin-process`                          | Launcher tự cập nhật từ gói ký (BR-45)                          |
 | Chất lượng    | ESLint 10 (flat), Prettier 3 + `prettier-plugin-tailwindcss`, husky     | pre-commit: lint-staged; pre-push: chặn `main` + lint/typecheck |
@@ -68,9 +69,11 @@ npm run format       # prettier toàn repo
 Cài Rust trên Windows: `winget install Rustlang.Rustup` + Visual Studio Build Tools (workload "Desktop development
 with C++"). WebView2 có sẵn trên Windows 10/11.
 
-Biến môi trường: `.env.development` (trỏ Prism mock của AGVS_Web cổng 4010), `.env.production`. Ghi đè trên máy mình →
-`.env.development.local`. Biến mới: khai báo ở `src/vite-env.d.ts` + `.env.example`, đọc qua
-`src/shared/constants/env.ts`. **Không đặt secret vào `VITE_*`** (bị đóng gói vào app).
+Biến môi trường: `.env.development` (Backend thật ở `http://localhost:5000/api/v1`) và `.env.production`.
+Ghi đè ở `.env.development.local` hoặc đặt `VITE_API_URL` trước khi chạy `npm run tauri:dev`.
+`src-tauri/build.rs` nạp URL vào lúc biên dịch. Bản phát hành dùng HTTPS, còn HTTP loopback dành cho bản debug.
+Biến mới dùng ở UI khai báo ở `src/vite-env.d.ts` + `.env.example`, đọc qua `src/shared/constants/env.ts`.
+**Không đặt secret vào `VITE_*`** (bị đóng gói vào app).
 
 ## 4. Cấu trúc thư mục
 
@@ -134,25 +137,30 @@ components, shared ──╳──▶ features
 - Hàm gọi API ở `features/<name>/api/<name>Api.ts`, dùng `http` từ `@/api/client`. Component không gọi axios.
 - queryKey: `[feature, resource, ...params]`. Lỗi chuẩn `{ code, message, details[] }` → `toApiError()`; hiển
   thị theo `code`, nói chuyện gì xảy ra + làm gì tiếp.
-- CB-3.1: đăng nhập và Home dùng **dữ liệu giả** trong `authApi.ts` / `homeApi.ts` (ghi rõ cách thử lỗi trong file).
+- Home (L-UI-09): app desktop gọi command Rust `client_get` (chỉ `client/version`, `client/exercises`) và `server_health`
+  (`GET /health`) bằng URL + token của Rust; chạy trên trình duyệt thì `homeApi.ts` dùng dữ liệu giả. Đăng nhập, kiểm tra
+  phiên, đổi mật khẩu và đăng xuất dùng `authApi.ts` gọi command Rust. Bản trên máy và tải/cài vẫn giả lập (CB-3.2).
 - Việc cần quyền hệ thống (tải file, kiểm tra SHA-256, mở Unity, lưu token an toàn) → **command Rust** trong
   `src-tauri/src/commands/`, UI gọi `invoke()`. Không lưu token trong `localStorage`.
 
-### Đăng nhập, phiên, mở Unity (đã chốt — SRS v6.5, Backend task 1.21)
+### Đăng nhập, phiên, mở Unity (SRS v7.0, Backend task 1.21)
 
 - `POST /auth/login { username, password, client: "launcher", rememberMe }`. **Ghi nhớ** (mặc định tắt, BR-44): bật →
   lưu refresh token vào **Windows Credential Manager** (command Rust); tắt → không lưu gì, đóng Launcher là đăng xuất.
   Không bao giờ lưu mật khẩu. Quên mật khẩu: không tự khôi phục — Admin cấp mật khẩu tạm.
 - Access token 15 phút, refresh xoay vòng (`/auth/refresh` gửi `refreshToken` trong body), phiên tối đa 8 giờ (BR-02).
+  Các command xác thực dùng chung khóa phiên trong Rust. Khi bật Ghi nhớ, mỗi lần xoay cập nhật refresh token
+  và giữ nguyên thời điểm hết phiên trong Windows Credential Manager. WebView chỉ nhận hồ sơ người dùng.
   Sai 5 lần / 15 phút → `AUTH_ACCOUNT_LOCKED` (`lockedUntil`), đếm chung với Portal (BR-01).
 - **Một phiên Launcher / tài khoản** (BR-43): đăng nhập ở máy khác → máy cũ nhận 401 `AUTH_SESSION_REPLACED` → hiện
-  MSG-80, đóng Unity, về L-01.
+  MSG-80, đóng Unity, về L-01. Launcher gọi `GET /me` mỗi 30 giây khi có phiên và khi cửa sổ lấy lại focus.
 - **Mở Unity** (3.8.2): `POST /auth/launch-ticket` → chạy `AGVS.exe --launch-ticket=<vé> --api=<url> [--exercise] [--lang]`
   (vé 60 giây, dùng 1 lần). **Không truyền access token qua dòng lệnh.** Chỉ 1 Unity mỗi Launcher (BR-03).
 - **Launcher luôn mở** khi Unity chạy (BR-42): thu xuống khay, nút X chỉ ẩn; đọc
   `%LOCALAPPDATA%\AGVS\client-status.json` (Unity ghi, không chứa token) để hiện trạng thái trên L-02 và tooltip khay.
   Thoát / Đăng xuất khi đang có phiên → **MSG-79** → gửi tín hiệu đóng cửa sổ Unity (không kill) để Unity lưu phiên
-  ABORTED. Launcher crash → Unity chạy tiếp bằng token riêng.
+  ABORTED. LCH-01 tìm tiến trình `AGVS.exe` trong phiên Windows hiện tại và đợi tiến trình thoát trước khi gọi
+  API đăng xuất để Unity còn token gửi kết quả. Launcher crash → Unity chạy tiếp bằng token riêng.
 - Cập nhật: `GET /client/version` (`mandatory` → khoá Launch tới khi cài xong, BR-03), tải gói, đối chiếu SHA-256.
 - **Launcher tự cập nhật** (BR-45): `features/launcher-update` gọi `checkLauncherUpdate()` lúc khởi động, trước L-01; plugin hỏi
   `GET /launcher/update` và kiểm tra chữ ký bằng `plugins.updater.pubkey`. Bản `mandatory` phải cài xong mới đăng nhập; bản thường bỏ

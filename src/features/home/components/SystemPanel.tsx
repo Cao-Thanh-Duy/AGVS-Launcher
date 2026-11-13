@@ -19,6 +19,8 @@ function versionPill(stage: UpdateStage, published: string, progress: number) {
       return <StatusPill tone="warn">Có bản {published}</StatusPill>;
     case 'not-installed':
       return <StatusPill tone="warn">Chưa cài</StatusPill>;
+    case 'no-release':
+      return <StatusPill tone="neutral">Chưa phát hành</StatusPill>;
     case 'downloading':
       return (
         <StatusPill tone="warn" pulse>
@@ -85,7 +87,7 @@ export function SystemPanel({
           </Tooltip>
         }
       >
-        {versionPill(update.stage, overview.publishedVersion, progress)}
+        {versionPill(update.stage, overview.publishedVersion ?? '', progress)}
       </Row>
       {update.stage === 'downloading' && (
         <div className="mx-3 -mt-1 mb-1 h-1 overflow-hidden rounded-full bg-muted">

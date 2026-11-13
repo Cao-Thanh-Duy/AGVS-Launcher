@@ -1,15 +1,24 @@
 //! Lõi Rust của AGVS Launcher.
-//! CB-3.1 mới có khung + 1 command mẫu. Các việc cần quyền hệ thống (tải bản mô phỏng, kiểm tra SHA-256,
-//! mở Unity kèm token) sẽ thêm thành command trong `commands/` ở task sau — UI gọi qua `invoke`.
 
 mod commands;
+use commands::auth;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(auth::AuthState::new(env!("AGVS_API_URL")).expect("VITE_API_URL không hợp lệ"))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .invoke_handler(tauri::generate_handler![commands::app_info])
+        .invoke_handler(tauri::generate_handler![
+            commands::app_info,
+            auth::auth_login,
+            auth::auth_restore,
+            auth::auth_check,
+            auth::auth_change_password,
+            auth::auth_logout,
+            auth::client_get,
+            auth::server_health,
+        ])
         .run(tauri::generate_context!())
         .expect("Không khởi động được AGVS Launcher");
 }

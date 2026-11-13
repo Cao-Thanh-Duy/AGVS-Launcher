@@ -1,11 +1,14 @@
 import { createContext, useContext } from 'react';
 
-import type { Session } from '../types';
+import type { LoginRequest, PasswordChange, Session } from '../types';
 
 export interface AuthState {
   session: Session | null;
-  login: (session: Session) => void;
+  restoring: boolean;
+  login: (request: LoginRequest) => Promise<void>;
+  changePassword: (request: PasswordChange) => Promise<void>;
   logout: () => void;
+  loggingOut: boolean;
 }
 
 export const AuthContext = createContext<AuthState | null>(null);
