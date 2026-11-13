@@ -164,7 +164,13 @@ components, shared ──╳──▶ features
 
 **Ý tưởng chung (L-UI-09, Duy chốt 13/11):** giao diện sáng "xám công nghiệp" — cửa sổ xám, khung xám nhạt bo góc,
 thẻ trắng ngà bo lớn (28px), chữ Manrope đậm, hành động chính là **viên mực đen** có vòng tròn trắng chứa icon.
-Hình xe và tàu bay là **ảnh tách nền render từ model Unity** của AGVS (`public/media/images/vehicles`).
+Hình xe và tàu bay là **ảnh tách nền render từ model Unity** của AGVS (`public/media/images/vehicles`). Logo: bản
+trắng gốc `AGVS_Material/AGVS_Image/Logo/02_AGVS_Icon_OnNavy_Transparent` — luôn đặt trên ô tối `bg-logo`; icon app
+(`src-tauri/icons`) sinh bằng `npx tauri icon` từ cùng file.
+
+**Hai chế độ sáng / tối** (nút trên Đăng xuất ở `IconRail`, lưu `localStorage` khoá `agvs.theme`, `useTheme`): lớp `.dark` trên
+`<html>` ghi đè token ở `globals.css`; hành động chính đảo thành viên sáng chữ tối. Đổi chế độ lan ra thành vòng tròn từ nút
+(View Transitions API). Không viết `bg-white` / `bg-black` cứng — dùng token (`bg-card`, `hover:bg-foreground/[0.07]`).
 
 | Token (globals.css)                     | Giá trị                            | Dùng cho                                                       |
 | --------------------------------------- | ---------------------------------- | -------------------------------------------------------------- |
@@ -182,7 +188,8 @@ Hình xe và tàu bay là **ảnh tách nền render từ model Unity** của AG
   - nội dung. Thanh điều hướng chỉ có mục của Launcher (Trang chủ, Hồ sơ, Hướng dẫn, Cài đặt, Đăng xuất).
 - Home: đầu trang (tên hệ thống, ô lọc bài, chuông thông báo, thẻ người dùng) · sân khấu `HeroStage` (slide bài được
   giao tự chuyển 8 giây, xe lăn vào/ra, nền đổi theo điều kiện xem trước) · cột phải `AssignmentsPanel` + `SystemPanel`.
-  Nút chính ở chân sân khấu (`LaunchControl`): "Vào mô phỏng" hoặc "Cập nhật" theo trạng thái (bản bắt buộc khoá Launch).
+  Nút chính ở chân sân khấu (`LaunchControl`) là **một nút** đổi vai: chưa cài → Tải · có bản mới (tùy chọn hay bắt buộc)
+  → Cập nhật · đang tải / xác minh / cài → tiến độ · lỗi → Thử lại · đã mới nhất → Vào mô phỏng.
 - Chữ: Manrope 400–800; JetBrains Mono chỉ cho số phiên bản, mã. Tiêu đề lớn `font-extrabold` giãn chữ âm.
 - Icon tiện ích dùng lucide (nét 1.8); icon nghiệp vụ AGVS vẽ riêng trong `AgvsIcons.tsx`.
 - Chuyển động: keyframe dùng chung ở `globals.css` (`rise`, `float`, `stage-in/out`, `roll-in`, `shimmer`, `rain-fall`,

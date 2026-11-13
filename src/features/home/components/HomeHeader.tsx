@@ -44,7 +44,7 @@ export function HomeHeader({
         Airport Ground Vehicle Simulation System
       </h1>
       <div className="flex shrink-0 items-center gap-2.5">
-        <label className="group flex h-11 w-[220px] items-center gap-2.5 rounded-full bg-secondary px-4 text-[13px] text-muted-foreground shadow-soft transition-[background,width,box-shadow] duration-500 ease-out-expo focus-within:w-[260px] focus-within:bg-white focus-within:shadow-[0_0_0_2px_var(--ring)]">
+        <label className="group flex h-11 w-[220px] items-center gap-2.5 rounded-full bg-secondary px-4 text-[13px] text-muted-foreground shadow-soft transition-[background,width,box-shadow] duration-500 ease-out-expo focus-within:w-[260px] focus-within:bg-card focus-within:shadow-[0_0_0_2px_var(--ring)]">
           <Search className="size-4 shrink-0 transition-colors group-focus-within:text-foreground" />
           <input
             type="search"

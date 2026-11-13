@@ -76,7 +76,7 @@ export function SystemPanel({
                 aria-label="Kiểm tra cập nhật"
                 disabled={busy}
                 onClick={update.checkForUpdates}
-                className="grid size-7 place-items-center rounded-full text-muted-foreground transition-[color,background,transform] duration-300 hover:bg-black/[0.06] hover:text-foreground active:scale-90 disabled:opacity-40"
+                className="grid size-7 place-items-center rounded-full text-muted-foreground transition-[color,background,transform] duration-300 hover:bg-foreground/[0.07] hover:text-foreground active:scale-90 disabled:opacity-40"
               >
                 <RefreshCw className={cn('size-3.5', update.stage === 'checking' && 'animate-spin')} />
               </button>

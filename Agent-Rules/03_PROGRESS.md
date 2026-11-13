@@ -68,7 +68,11 @@ có API (1.10). Giảng viên / quản lý không có bài được giao: sân k
 (trống, lỗi sai mật khẩu, đã điền + gợi ý quên mật khẩu), Home (tùy chọn, đêm + bắt buộc, mưa + đang tải, sương mù + sẵn
 sàng, popover thông báo). `npm run tauri:build` (tắt `createUpdaterArtifacts` vì máy không có khóa ký) ra bộ cài NSIS.
 
-**Ảnh hưởng Agent-Rules**: 01 §2 (font), §4 (cấu trúc), §8 (viết lại phong cách giao diện); 03.
+**Bổ sung (Duy góp ý sau khi test)**: logo cửa sổ + icon app đổi sang logo AGVS trắng (từ AGVS_Material); nút sáng/tối trên
+Đăng xuất (bộ token `.dark`, đổi chế độ lan vòng tròn từ nút); gộp Cập nhật vào nút Play — bản tùy chọn cũng phải cập nhật
+mới vào được (Duy chốt; SRS cho phép dùng bản cũ, cần xác nhận lại khi rà SRS).
+
+**Ảnh hưởng Agent-Rules**: 01 §2 (font), §4 (cấu trúc), §8 (viết lại phong cách giao diện, chế độ tối, logo); 03.
 
 **Gợi ý cho người làm tiếp**: PR #26, #27 của Lanh đụng `LoginPage`, `LoginForm`, `HomePage`, `AppShell` — rebase lên
 develop sau khi L-UI-09 merge và chuyển sang `WindowFrame` + token mới.

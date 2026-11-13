@@ -177,12 +177,8 @@ function HomeContent({
   }, [isTrainee, overview.assignments.items, query]);
 
   const busyUpdate = ['checking', 'downloading', 'verifying', 'installing'].includes(update.stage);
-  const launchBlocked =
-    busyUpdate ||
-    update.installedVersion === null ||
-    update.stage === 'mandatory' ||
-    (update.releaseMandatory && ['download-error', 'checksum-error'].includes(update.stage)) ||
-    clientStage !== 'closed';
+  // Nút chính chỉ thành "Vào mô phỏng" khi bản trên máy đã mới nhất (Duy chốt 13/11: gộp Cập nhật vào nút Play)
+  const launchBlocked = update.stage !== 'up-to-date' || clientStage !== 'closed';
 
   useEffect(() => {
     if (clientStage !== 'launching') return;
@@ -192,7 +188,8 @@ function HomeContent({
 
   let launchHint = 'Sẵn sàng vào mô phỏng';
   if (update.installedVersion === null) launchHint = 'Cần cài bản mô phỏng trước';
-  else if (update.stage === 'mandatory') launchHint = 'Cần cài bản cập nhật bắt buộc';
+  else if (update.stage === 'mandatory' || update.stage === 'optional')
+    launchHint = 'Cập nhật bản mới để vào';
   else if (busyUpdate) launchHint = 'Đợi cập nhật hoàn tất';
   else if (
     update.releaseMandatory &&
@@ -214,7 +211,7 @@ function HomeContent({
     notices.push({
       key: `update-${update.stage}`,
       title: `Có bản mô phỏng ${overview.publishedVersion}`,
-      detail: `${formatMegabytes(overview.packageSizeBytes)} · ${update.stage === 'mandatory' ? 'bắt buộc trước khi vào' : 'có thể cập nhật sau'}`,
+      detail: `${formatMegabytes(overview.packageSizeBytes)} · cập nhật để vào mô phỏng`,
       tone: 'warn',
     });
   const nearest = isTrainee ? overview.assignments.items[0] : undefined;

@@ -8,6 +8,9 @@ import { RouterProvider } from 'react-router/dom';
 
 import { AppProviders } from '@/app/providers';
 import { router } from '@/app/router';
+import { initTheme } from '@/shared/hooks/useTheme';
+
+initTheme();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Không tìm thấy #root trong index.html');

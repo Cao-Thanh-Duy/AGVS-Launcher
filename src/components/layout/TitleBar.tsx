@@ -1,5 +1,6 @@
 import { Minus, Square, X } from 'lucide-react';
 
+import { MEDIA } from '@/shared/constants/media';
 import { appWindow } from '@/shared/lib/tauri';
 import { cn } from '@/shared/lib/utils';
 
@@ -18,9 +19,10 @@ export function TitleBar({ className }: { className?: string }) {
       )}
     >
       <span data-tauri-drag-region className="pointer-events-none flex items-center gap-2">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 3 22 21H2z" />
-        </svg>
+        {/* Logo AGVS trắng trên ô tròn tối — nhìn rõ ở cả chế độ sáng và tối */}
+        <span className="grid size-5 place-items-center rounded-md bg-logo">
+          <img src={MEDIA.brand.iconWhite} alt="" className="size-3.5 object-contain" />
+        </span>
         AGVS Launcher
       </span>
       <div className="flex gap-0.5">
@@ -56,7 +58,7 @@ function WindowButton({
       title={label}
       onClick={() => void onClick()}
       className={cn(
-        'grid h-[26px] w-9 place-items-center rounded-md text-muted-foreground transition-colors duration-200 hover:bg-black/[0.07] hover:text-foreground [&_svg]:size-3',
+        'grid h-[26px] w-9 place-items-center rounded-md text-muted-foreground transition-colors duration-200 hover:bg-foreground/[0.07] hover:text-foreground [&_svg]:size-3',
         danger && 'hover:bg-destructive hover:text-white',
       )}
     >

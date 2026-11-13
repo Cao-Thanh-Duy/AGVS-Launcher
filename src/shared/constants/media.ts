@@ -9,7 +9,8 @@ export const MEDIA = {
   },
   // Ảnh tách nền render từ model Unity của AGVS (L-UI-09)
   brand: {
-    icon: '/media/images/brand/agvs-icon.png',
+    // Logo AGVS gốc: AGVS_Material/AGVS_Image/Logo (02 trắng) — nền trong suốt
+    iconWhite: '/media/images/brand/agvs-icon-white.png',
   },
   vehicles: {
     pushbackA320: '/media/images/vehicles/pushback-a320-f16d.webp',

@@ -99,7 +99,7 @@ export function LoginForm({ onSuccess }: { onSuccess: (session: Session) => void
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
             aria-pressed={showPassword}
-            className="absolute inset-y-0 right-2 my-auto grid size-[38px] place-items-center rounded-full text-muted-foreground transition-[color,background,transform] duration-200 hover:bg-black/[0.06] hover:text-foreground active:scale-90 [&_svg]:size-[17px]"
+            className="absolute inset-y-0 right-2 my-auto grid size-[38px] place-items-center rounded-full text-muted-foreground transition-[color,background,transform] duration-200 hover:bg-foreground/[0.07] hover:text-foreground active:scale-90 [&_svg]:size-[17px]"
           >
             {showPassword ? <EyeOff /> : <Eye />}
           </button>

@@ -76,7 +76,7 @@ export function AssignmentsPanel({
                   className={cn(
                     'flex w-full items-center justify-between gap-2.5 rounded-[18px] px-3.5 py-3 text-left transition-[background,color,transform,box-shadow] duration-500 ease-out-expo active:scale-[0.98]',
                     on
-                      ? 'bg-white text-foreground shadow-[0_10px_24px_rgb(40_60_80/0.18)]'
+                      ? 'bg-card text-card-foreground shadow-[0_10px_24px_rgb(40_60_80/0.18)]'
                       : 'bg-white/20 hover:translate-x-1 hover:bg-white/30',
                   )}
                 >
