@@ -7,7 +7,7 @@ use commands::{auth, client};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, WindowEvent,
+    AppHandle, Emitter, Manager, WebviewWindow, WindowEvent,
 };
 
 const TRAY_ID: &str = "agvs";
@@ -39,21 +39,34 @@ async fn app_quit(app: AppHandle, confirmed: bool) -> Result<(), auth::AuthError
     Ok(())
 }
 
-fn tooltip(running: bool, status: Option<&serde_json::Value>) -> String {
-    if !running {
-        return "AGVS Launcher".to_owned();
-    }
-    let field = |key: &str| {
-        status
-            .and_then(|s| s.get(key))
-            .and_then(|v| v.as_str())
-            .filter(|v| !v.is_empty())
-            .map(str::to_owned)
+#[tauri::command]
+fn app_minimize(window: WebviewWindow) -> Result<(), String> {
+    let result = if client::is_running() {
+        window.hide()
+    } else {
+        window.minimize()
     };
-    match (field("exerciseName"), field("stageName")) {
-        (Some(exercise), Some(stage)) => format!("AGVS · Đang tập: {exercise} — {stage}"),
-        (Some(exercise), None) => format!("AGVS · Đang tập: {exercise}"),
-        _ => "AGVS · Mô phỏng đang chạy".to_owned(),
+    result.map_err(|error| error.to_string())
+}
+
+fn tooltip(view: &client::ClientStatusView) -> String {
+    if view.running {
+        let description = view.description.as_deref().unwrap_or("Mô phỏng đang chạy");
+        // Tooltip Win32 chứa tối đa 127 đơn vị UTF-16 ngoài ký tự kết thúc.
+        let text = format!("AGVS · {description}");
+        let mut available: usize = 127;
+        text.chars()
+            .take_while(|c| {
+                if let Some(remaining) = available.checked_sub(c.len_utf16()) {
+                    available = remaining;
+                    true
+                } else {
+                    false
+                }
+            })
+            .collect()
+    } else {
+        "AGVS Launcher".to_owned()
     }
 }
 
@@ -66,14 +79,25 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let open = MenuItem::with_id(app, "open", "Mở AGVS Launcher", true, None::<&str>)?;
+            let focus = MenuItem::with_id(
+                app,
+                "focus",
+                "Mở lại cửa sổ mô phỏng",
+                client::is_running(),
+                None::<&str>,
+            )?;
+            let status = MenuItem::with_id(app, "status", "Mô phỏng chưa mở", false, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &quit])?;
+            let menu = Menu::with_items(app, &[&status, &open, &focus, &quit])?;
             let mut tray = TrayIconBuilder::with_id(TRAY_ID)
                 .tooltip("AGVS Launcher")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => show_main(app),
+                    "focus" => {
+                        let _ = client::focus_running();
+                    }
                     "quit" => {
                         if client::is_running() {
                             show_main(app);
@@ -99,25 +123,42 @@ pub fn run() {
             }
             tray.build(app)?;
 
-            // Tooltip khay theo client-status.json (bài, giai đoạn đang tập)
+            // Dùng cùng trạng thái cho menu khay, tooltip và thao tác ẩn khi Unity sẵn sàng.
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                let mut last = String::new();
+                let mut previous = None;
                 loop {
                     let view = client::client_status();
-                    let value = serde_json::to_value(&view).unwrap_or_default();
-                    let running = value
-                        .get("running")
-                        .and_then(|v| v.as_bool())
-                        .unwrap_or(false);
-                    let text = tooltip(running, value.get("status"));
-                    if text != last {
-                        if let Some(tray) = handle.tray_by_id(TRAY_ID) {
-                            let _ = tray.set_tooltip(Some(&text));
+                    if handle
+                        .state::<client::ClientState>()
+                        .take_ready_launch(&view)
+                    {
+                        if let Some(window) = handle.get_webview_window("main") {
+                            let _ = window.hide();
                         }
-                        last = text;
                     }
-                    tokio::time::sleep(Duration::from_secs(3)).await;
+                    if previous.as_ref().is_some_and(|(running, _)| *running) && !view.running {
+                        if let Some(window) = handle.get_webview_window("main") {
+                            if matches!(window.is_visible(), Ok(false)) {
+                                show_main(&handle);
+                            }
+                        }
+                    }
+                    let current = (view.running, view.description.clone());
+                    if previous.as_ref() != Some(&current) {
+                        if let Some(tray) = handle.tray_by_id(TRAY_ID) {
+                            let _ = tray.set_tooltip(Some(tooltip(&view)));
+                        }
+                        let _ = focus.set_enabled(view.running);
+                        let label = if view.running {
+                            view.description.as_deref().unwrap_or("Mô phỏng đang chạy")
+                        } else {
+                            "Mô phỏng chưa mở"
+                        };
+                        let _ = status.set_text(label);
+                        previous = Some(current);
+                    }
+                    tokio::time::sleep(Duration::from_secs(1)).await;
                 }
             });
             Ok(())
@@ -144,7 +185,9 @@ pub fn run() {
             client::client_install,
             client::client_cancel_install,
             client::client_launch,
+            client::client_focus,
             client::client_status,
+            app_minimize,
             app_quit,
         ])
         .run(tauri::generate_context!())

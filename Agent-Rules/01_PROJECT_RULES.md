@@ -167,11 +167,14 @@ components, shared ──╳──▶ features
   khi tải, sai mã → xóa gói; giải nén vào `<version>.staging` rồi đổi tên (chặn zip slip), xóa bản cũ. Tiến độ gửi qua sự
   kiện `client-install-progress`; `client_cancel_install` hủy. Không cài khi Unity đang chạy.
 - **Mở Unity (LCH-03)**: `client_launch` xin vé qua `AuthState::launch_ticket`, xóa `client-status.json` cũ rồi chạy
-  `AGVS.exe --launch-ticket=… --api=<URL bản build> --lang=vi [--exercise=<uuid>]`. `client_status` trả tiến trình còn chạy +
-  nội dung `client-status.json`; UI hỏi mỗi 2 giây (`hooks/useClientSession.ts`), Unity báo `FAILED` thì hiện theo `messageCode`.
-- **Khay + nút X (LCH-03, BR-42)**: icon khay (Mở / Thoát, tooltip theo bài đang tập). Unity đang chạy → nút X chỉ ẩn
-  Launcher; Thoát ở khay → sự kiện `quit-requested` → `QuitGuard` hỏi MSG-79 → `app_quit({confirmed})` gửi WM_CLOSE, đợi
-  Unity thoát rồi mới thoát Launcher.
+  `AGVS.exe --launch-ticket=… --api=<URL bản build> --lang=vi [--exercise=<uuid>]`. Mở và cài dùng chung khóa trong Rust.
+  Khi Unity đã chạy, `client_focus` đưa cửa sổ lên trước. Nếu Windows từ chối chuyển focus, nút trên thanh tác vụ nhấp nháy.
+  `client_status` đối chiếu PID trong `client-status.json` với tiến trình thực và dùng chung dòng mô tả cho L-02 và khay.
+  UI hỏi mỗi 2 giây (`hooks/useClientSession.ts`), Unity báo `FAILED` thì hiện theo `messageCode`.
+- **Khay + nút X (LCH-03, BR-42)**: Launcher tự ẩn khi Unity vừa mở báo `RUNNING`. Trong lúc Unity chạy, nút thu nhỏ
+  và nút X cũng chỉ ẩn Launcher. Khay hiện menu hoặc hoạt động, bài và stage, có nút mở Launcher và mở lại Unity.
+  Khi mở lại Launcher, `client_status` nhận tiến trình đang chạy. Thoát ở khay → `quit-requested` → `QuitGuard` hỏi MSG-79
+  → `app_quit({confirmed})` gửi WM_CLOSE và chờ Unity trước khi thoát Launcher.
 - **Launcher tự cập nhật** (BR-45): `features/launcher-update` gọi `checkLauncherUpdate()` lúc khởi động, trước L-01; plugin hỏi
   `GET /launcher/update` và kiểm tra chữ ký bằng `plugins.updater.pubkey`. Bản `mandatory` phải cài xong mới đăng nhập; bản thường bỏ
   qua được một lần. Không cài khi Unity đang chạy. `npm run tauri:build` cần `TAURI_SIGNING_PRIVATE_KEY` và

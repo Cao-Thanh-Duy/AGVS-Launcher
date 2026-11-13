@@ -5,17 +5,17 @@
 
 ## Trạng thái task Launcher
 
-| Task          | Nội dung                                                                            | Trạng thái         | Ghi chú                                              |
-| ------------- | ----------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------- |
-| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong            | 15/10 — chỉ UI + kiến trúc, dữ liệu giả              |
-| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | ✅ Xong            | Đã merge vào develop (#16)                           |
-| L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                        | ✅ Xong UI         | Đã merge vào develop (#18)                           |
-| L-UI-03       | P-01 hồ sơ và đổi mật khẩu                                                          | ✅ Đã nối API      | Trong LCH-01                                         |
-| L-UI-04…07    | Khay, thông báo, điều hướng, rà soát                                                | ⏳ Chưa            | giao NQLanh (#11–#14)                                |
-| LCH-01        | Auth thật, Ghi nhớ, đổi mật khẩu, kết thúc phiên                                    | 🔄 Đang nghiệm thu | 6/7 đạt. AR-07 chờ Unity gửi bản ghi trước khi thoát |
-| LCH-03        | Cập nhật bản mô phỏng thật, mở Unity bằng vé, trạng thái client, khay + nút X       | 🔄 Đang làm        | feature/LCH-03-client-update-launch                  |
-| L-UI-09       | Giao diện Login + Home "xám công nghiệp", sáng/tối, animation, gộp LCH-01           | 🔄 Đang làm        | feature/L-UI-09-launcher-restyle                     |
-| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | 🔄 Đang làm        | Phần auth ở LCH-01                                   |
+| Task          | Nội dung                                                                            | Trạng thái             | Ghi chú                                              |
+| ------------- | ----------------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------- |
+| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong                | 15/10 — chỉ UI + kiến trúc, dữ liệu giả              |
+| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | ✅ Xong                | Đã merge vào develop (#16)                           |
+| L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                        | ✅ Xong UI             | Đã merge vào develop (#18)                           |
+| L-UI-03       | P-01 hồ sơ và đổi mật khẩu                                                          | ✅ Đã nối API          | Trong LCH-01                                         |
+| L-UI-04…07    | Khay, thông báo, điều hướng, rà soát                                                | ⏳ Chưa                | giao NQLanh (#11–#14)                                |
+| LCH-01        | Auth thật, Ghi nhớ, đổi mật khẩu, kết thúc phiên                                    | 🔄 Đang nghiệm thu     | 6/7 đạt. AR-07 chờ Unity gửi bản ghi trước khi thoát |
+| LCH-03        | Cập nhật bản mô phỏng thật, mở Unity bằng vé, trạng thái client, khay + nút X       | ✅ Đã nghiệm thu local | PR #29 + hoàn tất issue #24                          |
+| L-UI-09       | Giao diện Login + Home "xám công nghiệp", sáng/tối, animation, gộp LCH-01           | 🔄 Đang làm            | feature/L-UI-09-launcher-restyle                     |
+| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | 🔄 Đang làm            | Phần auth ở LCH-01                                   |
 
 ## Đang mở
 
@@ -36,13 +36,30 @@
 - [x] Máy dev của Duy đã có Rust 1.100 (13/11): `src-tauri/` compile được, `tauri:build` ra bộ cài NSIS.
 - [x] Lưu phiên đăng nhập bằng Windows Credential Manager khi Ghi nhớ, khôi phục bằng refresh xoay vòng (LCH-01).
 - [ ] Chạy lại AR-07 sau khi Unity gửi bản ghi `ABORTED` trước khi tiến trình thoát. Xem nhật ký 12/11.
-- [ ] Nút "Vào mô phỏng" chưa làm gì: cần command Rust `launch_simulator` (xin vé → mở Unity với `--launch-ticket`,
-      theo dõi tiến trình, đọc file trạng thái, đóng lịch sự khi thoát).
+- [x] Nút "Vào mô phỏng" gọi `client_launch` để xin vé và mở Unity. Khi đã chạy, dùng `client_focus`; L-02 và khay
+      đọc `client-status.json`, nhận lại tiến trình khi mở lại Launcher.
 - [ ] Cập nhật bản mô phỏng: tải nền + kiểm tra SHA-256 + tiến độ trên TopBar.
 - [ ] Bundle JS ~520 KB (React + Radix + Router + Query). Khi thêm màn mới: lazy-load route.
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-11-14 · LCH-03 (#24) · Focus Unity đang chạy và hoàn tất trạng thái khay
+
+**Đã làm**. Dùng luồng cấp vé và cài đặt của PR #29. Khi Unity đã mở, nút ở L-02 và mục khay đưa đúng cửa sổ lên trước.
+Lệnh mở và cài dùng chung khóa Rust. Launcher tự ẩn khi Unity mới báo `RUNNING`; thu nhỏ hoặc đóng cửa sổ khi Unity chạy
+cũng ẩn xuống khay. L-02 và khay dùng cùng mô tả menu hoặc hoạt động, bài, stage. Khi mở lại Launcher, đối chiếu PID của
+file trạng thái với tiến trình đang chạy. Unity báo `FAILED` thì hiển thị thông báo theo mã.
+
+**Kiểm tra**. Windows với Tauri, Unity Player, Backend và PostgreSQL cục bộ. LS-05: Unity đổi vé, vào S-01; dòng lệnh chỉ có
+vé và API base cùng cờ ngôn ngữ. LU-06: Launcher tự ẩn và nút thu nhỏ cũng ẩn khi Unity chạy. LU-07: sau khi mở lại Launcher,
+Unity cũ lên foreground, PID giữ nguyên, không xin vé mới. LU-08: sau khi đổi vé, chặn đồng bộ nội dung qua proxy cục bộ và
+dùng cache trống; Unity báo MSG-23, Launcher vẫn hiện. DS-03b (vé đã dùng): Backend trả `401 AUTH_TICKET_INVALID`, Unity ghi
+MSG-21 rồi thoát. Lint, typecheck, build web/Tauri và Clippy qua. Màn đăng nhập web render ở 1280×800 và 1100×700.
+
+**Thay đổi hợp đồng API**. Dùng các endpoint và định dạng file trạng thái hiện có.
+
+**Ảnh hưởng Agent-Rules**. 01 §7 và 03. Nút thu nhỏ đi qua command `app_minimize`, bỏ quyền gọi thu nhỏ trực tiếp từ WebView.
 
 ### 2026-11-13 · LCH-03 · Cập nhật bản mô phỏng, mở Unity bằng vé, khay
 

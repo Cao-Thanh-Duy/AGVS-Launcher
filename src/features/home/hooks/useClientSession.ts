@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { toApiError } from '@/api/client';
 import { inTauri, invokeDesktop } from '@/shared/lib/tauri';
@@ -6,19 +6,15 @@ import { inTauri, invokeDesktop } from '@/shared/lib/tauri';
 import type { ClientStage } from '../components/LaunchControl';
 
 /** Nội dung %LOCALAPPDATA%\AGVS\client-status.json do Unity ghi (ClientStatusFile.cs). */
-export interface ClientStatus {
+interface ClientStatus {
   state: 'STARTING' | 'RUNNING' | 'FAILED' | 'CLOSED';
-  screen?: string;
-  activity?: string;
-  exerciseName?: string;
-  stageName?: string;
-  offline?: boolean;
-  messageCode?: string;
+  messageCode: string | null;
+  processId: number;
 }
 
 export interface ClientSession {
   stage: ClientStage;
-  status: ClientStatus | null;
+  description: string | null;
   /** Lỗi cần báo cho người dùng (mở không được, Unity báo FAILED). */
   error: string | null;
   launch: (exerciseId?: string) => void;
@@ -31,52 +27,44 @@ const POLL_MS = 2_000;
 // Unity cần vài giây để hiện cửa sổ; quá thời gian này mà chưa thấy tiến trình thì báo lỗi
 const LAUNCH_TIMEOUT_MS = 30_000;
 
-const ACTIVITY_LABEL: Record<string, string> = {
-  EXPLORE: 'Khám phá',
-  LEARN: 'Học',
-  PRACTICE: 'Luyện tập',
-  ASSIGNED: 'Bài được giao',
-  DEMO: 'Trình diễn',
-  TEST_RUN: 'Chạy thử',
-};
-
 const FAILED_TEXT: Record<string, string> = {
   'MSG-21': 'Phiên đăng nhập của mô phỏng đã hết hạn. Hãy mở lại từ Launcher. (MSG-21)',
   'MSG-23': 'Bản mô phỏng không khởi động được. Hãy cập nhật hoặc cài lại. (MSG-23)',
 };
 
-/** "Luyện tập · Đẩy lùi A320 — Bước 2/5" từ trạng thái Unity ghi. */
-export function describeStatus(status: ClientStatus | null): string | null {
-  if (!status) return null;
-  const parts = [
-    status.activity ? (ACTIVITY_LABEL[status.activity] ?? status.activity) : null,
-    status.exerciseName && status.stageName
-      ? `${status.exerciseName} — ${status.stageName}`
-      : (status.exerciseName ?? null),
-  ].filter(Boolean);
-  if (parts.length === 0) return status.screen === 'MAIN_MENU' ? 'Đang ở menu chính' : null;
-  return parts.join(' · ') + (status.offline ? ' (ngoại tuyến)' : '');
+interface ClientStatusView {
+  running: boolean;
+  status: ClientStatus | null;
+  description: string | null;
 }
 
 function useDesktopSession(): ClientSession {
   const [running, setRunning] = useState(false);
   const [launchingSince, setLaunchingSince] = useState<number | null>(null);
-  const [status, setStatus] = useState<ClientStatus | null>(null);
+  const [description, setDescription] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const reportedFailure = useRef<number | null>(null);
 
   useEffect(() => {
     let active = true;
     const poll = () =>
-      invokeDesktop<{ running: boolean; status: ClientStatus | null }>('client_status')
+      invokeDesktop<ClientStatusView>('client_status')
         .then((view) => {
           if (!active) return;
           setRunning(view.running);
-          setStatus(view.status);
-          if (view.running) setLaunchingSince(null);
-          if (view.status?.state === 'FAILED' && view.status.messageCode)
+          setDescription(view.running ? view.description : null);
+          if (view.running && view.status?.state === 'RUNNING') setLaunchingSince(null);
+          if (
+            view.status?.state === 'FAILED' &&
+            view.status.messageCode &&
+            view.status.processId !== reportedFailure.current
+          ) {
+            reportedFailure.current = view.status.processId;
+            setLaunchingSince(null);
             setError(
               FAILED_TEXT[view.status.messageCode] ?? `Mô phỏng báo lỗi (${view.status.messageCode}).`,
             );
+          }
         })
         .catch(() => undefined);
     void poll();
@@ -98,19 +86,25 @@ function useDesktopSession(): ClientSession {
 
   const launch = (exerciseId?: string) => {
     setError(null);
+    if (running) {
+      invokeDesktop('client_focus').catch((failure: unknown) => {
+        setError(toApiError(failure)?.message ?? 'Không mở lại được cửa sổ mô phỏng.');
+      });
+      return;
+    }
     setLaunchingSince(Date.now());
-    invokeDesktop<number>('client_launch', { request: { exerciseId: exerciseId ?? null } }).catch(
-      (failure: unknown) => {
-        setLaunchingSince(null);
-        setError(toApiError(failure)?.message ?? 'Không mở được bản mô phỏng.');
-      },
-    );
+    invokeDesktop<number>('client_launch', {
+      request: { exerciseId: exerciseId ?? null },
+    }).catch((failure: unknown) => {
+      setLaunchingSince(null);
+      setError(toApiError(failure)?.message ?? 'Không mở được bản mô phỏng.');
+    });
   };
 
-  const stage: ClientStage = running ? 'running' : launchingSince !== null ? 'launching' : 'closed';
+  const stage: ClientStage = launchingSince !== null ? 'launching' : running ? 'running' : 'closed';
   return {
     stage,
-    status: running ? status : null,
+    description,
     error,
     launch,
     dismissError: () => setError(null),
@@ -127,12 +121,11 @@ function usePreviewSession(): ClientSession {
   }, [stage]);
   return {
     stage,
-    status:
-      stage === 'running'
-        ? { state: 'RUNNING', activity: 'PRACTICE', exerciseName: 'Đẩy lùi A320', stageName: 'Bước 2/5' }
-        : null,
+    description: stage === 'running' ? 'Luyện tập · Đẩy lùi A320 — Bước 2/5' : null,
     error: null,
-    launch: () => setStage('launching'),
+    launch: () => {
+      if (stage === 'closed') setStage('launching');
+    },
     dismissError: () => undefined,
     toggleDemo: () => setStage((s) => (s === 'closed' ? 'running' : 'closed')),
   };

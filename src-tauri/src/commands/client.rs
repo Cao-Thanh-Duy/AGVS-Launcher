@@ -6,7 +6,7 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
-    sync::atomic::{AtomicBool, Ordering},
+    sync::atomic::{AtomicBool, AtomicU32, Ordering},
     time::{Duration, Instant},
 };
 
@@ -56,11 +56,12 @@ fn read_manifest() -> Option<(InstalledClient, PathBuf)> {
     exe.is_file().then_some((manifest, exe))
 }
 
-/// Trạng thái tải đang chạy — chỉ một lượt cài mỗi lúc, hủy được giữa chừng.
+/// Cài đặt và mở client dùng chung khóa để không thay bản cài trong lúc mở Unity.
 #[derive(Default)]
 pub struct ClientState {
-    installing: Mutex<()>,
+    operation: Mutex<()>,
     cancel: AtomicBool,
+    hide_on_ready: AtomicU32,
 }
 
 #[derive(Deserialize)]
@@ -122,7 +123,7 @@ pub async fn client_install(
     request: InstallRequest,
 ) -> Result<InstalledClient, AuthError> {
     let _guard = state
-        .installing
+        .operation
         .try_lock()
         .map_err(|_| AuthError::new("CLIENT_INSTALL_BUSY", "Đang cập nhật bản mô phỏng."))?;
     state.cancel.store(false, Ordering::SeqCst);
@@ -136,10 +137,7 @@ pub async fn client_install(
         ));
     }
     // Không thay file khi Unity đang chạy
-    if !simulator::running_processes()
-        .unwrap_or_default()
-        .is_empty()
-    {
+    if !running_processes()?.is_empty() {
         return Err(AuthError::new(
             "SIMULATOR_RUNNING",
             "Đóng mô phỏng trước khi cập nhật.",
@@ -376,21 +374,27 @@ pub struct LaunchRequest {
 /// Không truyền access token qua dòng lệnh. Mỗi Launcher chỉ một Unity (BR-03).
 #[tauri::command]
 pub async fn client_launch(
+    app: AppHandle,
     auth: State<'_, AuthState>,
+    state: State<'_, ClientState>,
     request: LaunchRequest,
 ) -> Result<u32, AuthError> {
+    let _guard = state.operation.try_lock().map_err(|_| {
+        AuthError::new(
+            "CLIENT_BUSY",
+            "Đợi thao tác mở hoặc cập nhật mô phỏng hoàn tất.",
+        )
+    })?;
+    if let Some(pid) = focus_in_window(&app).await? {
+        return Ok(pid);
+    }
     let (_, exe) = read_manifest()
         .ok_or_else(|| AuthError::new("CLIENT_NOT_INSTALLED", "Chưa cài bản mô phỏng."))?;
-    if !simulator::running_processes()
-        .unwrap_or_default()
-        .is_empty()
-    {
-        return Err(AuthError::new(
-            "CLIENT_ALREADY_RUNNING",
-            "Mô phỏng đang chạy. Mỗi lần chỉ mở một phiên.",
-        ));
-    }
     let ticket = auth.launch_ticket().await?;
+    // Một Launcher khác có thể đã mở Unity trong lúc chờ máy chủ cấp vé.
+    if let Some(pid) = focus_in_window(&app).await? {
+        return Ok(pid);
+    }
     // Xóa trạng thái của lần chạy trước để không đọc nhầm CLOSED cũ
     if let Ok(dir) = agvs_dir() {
         let _ = fs::remove_file(dir.join(STATUS_FILE));
@@ -415,28 +419,155 @@ pub async fn client_launch(
             "Không mở được bản mô phỏng. Hãy cài lại.",
         )
     })?;
-    Ok(child.id())
+    let pid = child.id();
+    state.hide_on_ready.store(pid, Ordering::SeqCst);
+    Ok(pid)
+}
+
+fn running_processes() -> Result<Vec<u32>, AuthError> {
+    simulator::running_processes().map_err(io_error(
+        "CLIENT_PROCESS_LOOKUP_FAILED",
+        "Không kiểm tra được tiến trình mô phỏng. Hãy thử lại.",
+    ))
+}
+
+pub fn focus_running() -> Result<Option<u32>, AuthError> {
+    let processes = running_processes()?;
+    let Some(&pid) = processes.first() else {
+        return Ok(None);
+    };
+    match simulator::focus(&processes) {
+        Some(true) => Ok(Some(pid)),
+        Some(false) => Err(AuthError::new(
+            "CLIENT_FOCUS_FAILED",
+            "Hãy chọn cửa sổ mô phỏng đang nhấp nháy trên thanh tác vụ.",
+        )),
+        None => Err(AuthError::new(
+            "CLIENT_WINDOW_NOT_READY",
+            "Mô phỏng chưa hiện cửa sổ. Hãy thử lại sau giây lát.",
+        )),
+    }
+}
+
+async fn focus_in_window(app: &AppHandle) -> Result<Option<u32>, AuthError> {
+    let focus_error =
+        || AuthError::new("CLIENT_FOCUS_FAILED", "Không mở lại được cửa sổ mô phỏng.");
+    let (send, receive) = tokio::sync::oneshot::channel();
+    // Thao tác cửa sổ trên luồng giao diện của Launcher để Windows nhận đúng quyền foreground.
+    app.run_on_main_thread(move || {
+        let _ = send.send(focus_running());
+    })
+    .map_err(|_| focus_error())?;
+    receive.await.map_err(|_| focus_error())?
+}
+
+/// Nút mở lại chỉ đưa cửa sổ đang chạy lên trước. Nếu Unity vừa đóng thì chờ trạng thái mới.
+#[tauri::command]
+pub async fn client_focus(app: AppHandle) -> Result<(), AuthError> {
+    focus_in_window(&app).await.map(|_| ())
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClientStatus {
+    state: String,
+    screen: Option<String>,
+    activity: Option<String>,
+    exercise_name: Option<String>,
+    stage_name: Option<String>,
+    #[serde(default)]
+    offline: bool,
+    message_code: Option<String>,
+    process_id: u32,
+}
+
+impl ClientStatus {
+    fn description(&self) -> Option<String> {
+        let activity = match self.activity.as_deref().filter(|text| !text.is_empty()) {
+            Some("EXPLORE") => Some("Khám phá"),
+            Some("LEARN") => Some("Học"),
+            Some("PRACTICE") => Some("Luyện tập"),
+            Some("ASSIGNED") => Some("Bài được giao"),
+            Some("DEMO") => Some("Trình diễn"),
+            Some("TEST_RUN") => Some("Chạy thử"),
+            other => other,
+        };
+        let exercise = self
+            .exercise_name
+            .as_deref()
+            .filter(|text| !text.is_empty());
+        let stage = self.stage_name.as_deref().filter(|text| !text.is_empty());
+        let details = [exercise, stage]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join(" — ");
+        let mut text = [
+            activity,
+            Some(details.as_str()).filter(|text| !text.is_empty()),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" · ");
+        if text.is_empty() && self.screen.as_deref() == Some("MAIN_MENU") {
+            text = "Đang ở menu chính".to_owned();
+        }
+        if text.is_empty() {
+            return None;
+        }
+        if self.offline {
+            text.push_str(" (ngoại tuyến)");
+        }
+        Some(text)
+    }
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClientStatusView {
-    running: bool,
-    /// Nội dung client-status.json Unity ghi (state, screen, activity, exerciseName, stageName, messageCode…).
-    status: Option<serde_json::Value>,
+    pub running: bool,
+    pub description: Option<String>,
+    status: Option<ClientStatus>,
 }
 
 /// Unity còn chạy không + trạng thái nó ghi gần nhất. UI hỏi mỗi vài giây.
 #[tauri::command]
 pub fn client_status() -> ClientStatusView {
-    let running = !simulator::running_processes()
-        .unwrap_or_default()
-        .is_empty();
+    let processes = simulator::running_processes().unwrap_or_default();
+    let running = !processes.is_empty();
     let status = agvs_dir()
         .ok()
         .and_then(|dir| fs::read_to_string(dir.join(STATUS_FILE)).ok())
-        .and_then(|text| serde_json::from_str(&text).ok());
-    ClientStatusView { running, status }
+        .and_then(|text| serde_json::from_str::<ClientStatus>(&text).ok())
+        .filter(|status| {
+            if running {
+                processes.contains(&status.process_id) && status.state != "CLOSED"
+            } else {
+                status.state == "FAILED"
+            }
+        });
+    let description = status.as_ref().and_then(ClientStatus::description);
+    ClientStatusView {
+        running,
+        status,
+        description,
+    }
+}
+
+impl ClientState {
+    /// Chỉ thu xuống khay khi client vừa mở từ chính Launcher này đã sẵn sàng.
+    pub fn take_ready_launch(&self, view: &ClientStatusView) -> bool {
+        let Some(status) = view.status.as_ref().filter(|s| s.state == "RUNNING") else {
+            return false;
+        };
+        view.running
+            && status.process_id != 0
+            && self
+                .hide_on_ready
+                .compare_exchange(status.process_id, 0, Ordering::SeqCst, Ordering::SeqCst)
+                .is_ok()
+    }
 }
 
 /// Unity có đang chạy không (dùng cho nút X và khay).

@@ -44,8 +44,7 @@ export function LaunchControl({
   const size = formatMegabytes(overview.packageSizeBytes);
   const mode = modeOf(update, overview.publishedVersion ?? '', size);
 
-  if (mode.kind === 'download') return <DownloadPill overview={overview} update={update} />;
-  if (mode.kind === 'launch')
+  if (clientStage !== 'closed' || mode.kind === 'launch')
     return (
       <LaunchButton
         clientStage={clientStage}
@@ -54,6 +53,8 @@ export function LaunchControl({
         onLaunch={onLaunch}
       />
     );
+
+  if (mode.kind === 'download') return <DownloadPill overview={overview} update={update} />;
 
   if (mode.kind === 'busy')
     return (
@@ -170,7 +171,7 @@ function LaunchButton({
     clientStage === 'launching'
       ? 'Đang mở mô phỏng…'
       : clientStage === 'running'
-        ? 'Mô phỏng đang chạy'
+        ? 'Mở lại cửa sổ mô phỏng'
         : 'Vào mô phỏng';
   return (
     <button

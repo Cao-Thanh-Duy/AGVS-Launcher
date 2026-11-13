@@ -14,8 +14,9 @@ mod platform {
             RemoteDesktop::ProcessIdToSessionId,
         },
         UI::WindowsAndMessaging::{
-            EnumWindows, GetWindow, GetWindowThreadProcessId, IsWindowVisible, PostMessageW,
-            GW_OWNER, WM_CLOSE,
+            EnumWindows, FlashWindowEx, GetForegroundWindow, GetWindow, GetWindowThreadProcessId,
+            IsIconic, IsWindowVisible, PostMessageW, SetForegroundWindow, ShowWindowAsync,
+            FLASHWINFO, FLASHW_TRAY, GW_OWNER, SW_RESTORE, WM_CLOSE,
         },
     };
 
@@ -65,14 +66,17 @@ mod platform {
         error: Option<io::Error>,
     }
 
-    unsafe extern "system" fn close_window(window: HWND, context: LPARAM) -> i32 {
-        let context = &mut *(context as *mut CloseWindows<'_>);
+    unsafe fn is_client_window(window: HWND, processes: &[u32]) -> bool {
         let mut pid = 0;
         GetWindowThreadProcessId(window, &mut pid);
-        if context.processes.contains(&pid)
+        processes.contains(&pid)
             && IsWindowVisible(window) != 0
             && GetWindow(window, GW_OWNER).is_null()
-            && PostMessageW(window, WM_CLOSE, 0, 0) == 0
+    }
+
+    unsafe extern "system" fn close_window(window: HWND, context: LPARAM) -> i32 {
+        let context = &mut *(context as *mut CloseWindows<'_>);
+        if is_client_window(window, context.processes) && PostMessageW(window, WM_CLOSE, 0, 0) == 0
         {
             context.error = Some(io::Error::last_os_error());
         }
@@ -96,6 +100,49 @@ mod platform {
         }
         context.error.map_or(Ok(()), Err)
     }
+
+    struct FocusWindow<'a> {
+        processes: &'a [u32],
+        result: Option<bool>,
+    }
+
+    unsafe extern "system" fn focus_window(window: HWND, context: LPARAM) -> i32 {
+        let context = &mut *(context as *mut FocusWindow<'_>);
+        if !is_client_window(window, context.processes) {
+            return 1;
+        }
+        if IsIconic(window) != 0 {
+            ShowWindowAsync(window, SW_RESTORE);
+        }
+        let focused = GetForegroundWindow() == window || SetForegroundWindow(window) != 0;
+        if !focused {
+            // Windows có thể từ chối chuyển focus. Báo hiệu trên taskbar để người dùng chọn cửa sổ.
+            FlashWindowEx(&FLASHWINFO {
+                cbSize: size_of::<FLASHWINFO>() as u32,
+                hwnd: window,
+                dwFlags: FLASHW_TRAY,
+                uCount: 3,
+                dwTimeout: 0,
+            });
+        }
+        context.result = Some(focused);
+        0
+    }
+
+    pub fn focus(processes: &[u32]) -> Option<bool> {
+        let mut context = FocusWindow {
+            processes,
+            result: None,
+        };
+        // Dừng duyệt khi đã thấy cửa sổ chính của một tiến trình Unity.
+        unsafe {
+            EnumWindows(
+                Some(focus_window),
+                (&mut context as *mut FocusWindow<'_>) as LPARAM,
+            )
+        };
+        context.result
+    }
 }
 
 #[cfg(not(windows))]
@@ -109,9 +156,13 @@ mod platform {
     pub fn request_close(_processes: &[u32]) -> io::Result<()> {
         Ok(())
     }
+
+    pub fn focus(_processes: &[u32]) -> Option<bool> {
+        None
+    }
 }
 
-pub use platform::running_processes;
+pub use platform::{focus, running_processes};
 
 pub async fn close(processes: &[u32]) -> io::Result<()> {
     if processes.is_empty() {

@@ -16,7 +16,7 @@ import { HeroStage, type StageSlide } from '../components/HeroStage';
 import { HomeHeader, type Notice } from '../components/HomeHeader';
 import { LaunchControl } from '../components/LaunchControl';
 import { SystemPanel } from '../components/SystemPanel';
-import { describeStatus, useClientSession } from '../hooks/useClientSession';
+import { useClientSession } from '../hooks/useClientSession';
 import { useUpdate } from '../hooks/useClientUpdate';
 import type { AssignmentItem, HomeOverview, StageCondition, UpdateStage } from '../types';
 
@@ -192,10 +192,13 @@ function HomeContent({
 
   const busyUpdate = ['checking', 'downloading', 'verifying', 'installing'].includes(update.stage);
   // Nút chính chỉ thành "Vào mô phỏng" khi bản trên máy đã mới nhất (Duy chốt 13/11: gộp Cập nhật vào nút Play)
-  const launchBlocked = update.stage !== 'up-to-date' || clientStage !== 'closed';
+  const launchBlocked =
+    clientStage === 'launching' || (clientStage === 'closed' && update.stage !== 'up-to-date');
 
   let launchHint = 'Sẵn sàng vào mô phỏng';
-  if (update.stage === 'no-release') launchHint = 'Chưa có bản phát hành';
+  if (clientStage === 'running') launchHint = session.description ?? 'Mô phỏng đang chạy';
+  else if (clientStage === 'launching') launchHint = 'Đang chờ Simulation Client mở';
+  else if (update.stage === 'no-release') launchHint = 'Chưa có bản phát hành';
   else if (update.installedVersion === null) launchHint = 'Cần cài bản mô phỏng trước';
   else if (update.stage === 'mandatory' || update.stage === 'optional')
     launchHint = 'Cập nhật bản mới để vào';
@@ -205,9 +208,6 @@ function HomeContent({
     (update.stage === 'download-error' || update.stage === 'checksum-error')
   )
     launchHint = 'Cập nhật chưa xong, hãy thử lại';
-  else if (clientStage === 'launching') launchHint = 'Đang chờ Simulation Client mở';
-  else if (clientStage === 'running')
-    launchHint = describeStatus(session.status) ?? 'Mỗi lần chỉ mở một phiên';
 
   const notices: Notice[] = [];
   if (!server.online)

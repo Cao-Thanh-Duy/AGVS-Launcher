@@ -18,7 +18,7 @@ export function listenDesktop<T>(event: string, handler: (payload: T) => void): 
 }
 
 export const appWindow = {
-  minimize: () => (inTauri ? getCurrentWindow().minimize() : Promise.resolve()),
+  minimize: () => (inTauri ? invoke<void>('app_minimize') : Promise.resolve()),
   toggleMaximize: () => (inTauri ? getCurrentWindow().toggleMaximize() : Promise.resolve()),
   close: () => (inTauri ? getCurrentWindow().close() : Promise.resolve()),
 };
