@@ -1,6 +1,8 @@
 //! Lõi Rust của AGVS Launcher.
 
 mod commands;
+#[cfg(debug_assertions)]
+mod dev_bridge;
 use std::time::Duration;
 
 use commands::{auth, client};
@@ -65,6 +67,9 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
+            // bản dev: Unity Editor bấm Play ở Bootstrap xin vé qua Launcher đang đăng nhập (dev_bridge.rs)
+            #[cfg(debug_assertions)]
+            dev_bridge::start(app.handle().clone());
             let open = MenuItem::with_id(app, "open", "Mở AGVS Launcher", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;

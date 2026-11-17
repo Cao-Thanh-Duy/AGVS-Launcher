@@ -169,6 +169,9 @@ components, shared ──╳──▶ features
 - **Mở Unity (LCH-03)**: `client_launch` xin vé qua `AuthState::launch_ticket`, xóa `client-status.json` cũ rồi chạy
   `AGVS.exe --launch-ticket=… --api=<URL bản build> --lang=vi [--exercise=<uuid>]`. `client_status` trả tiến trình còn chạy +
   nội dung `client-status.json`; UI hỏi mỗi 2 giây (`hooks/useClientSession.ts`), Unity báo `FAILED` thì hiện theo `messageCode`.
+- **Cầu nối dev cho Unity Editor (LCH-DEV)**: chỉ bản dev (`debug_assertions`) — `dev_bridge.rs` nghe `127.0.0.1:47321`,
+  `GET /dev/launch-ticket` + header `X-AGVS-Editor: 1` → `{ ticket, api }` bằng phiên đang đăng nhập. Unity `GameBootstrap` trong
+  Editor gọi khi Play ở Bootstrap không có vé. Đổi cổng phải sửa cả `GameBootstrap.LauncherBridgePort`. Không thêm route trả token.
 - **Khay + nút X (LCH-03, BR-42)**: icon khay (Mở / Thoát, tooltip theo bài đang tập). Unity đang chạy → nút X chỉ ẩn
   Launcher; Thoát ở khay → sự kiện `quit-requested` → `QuitGuard` hỏi MSG-79 → `app_quit({confirmed})` gửi WM_CLOSE, đợi
   Unity thoát rồi mới thoát Launcher.
