@@ -44,6 +44,18 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-17 · LCH-DEV · Unity Editor dùng tài khoản đang đăng nhập ở Launcher
+
+**Đã làm**: `src-tauri/src/dev_bridge.rs` (chỉ biên dịch ở bản dev, `#[cfg(debug_assertions)]`): Launcher `npm run tauri:dev` nghe
+`127.0.0.1:47321`; `GET /dev/launch-ticket` kèm header `X-AGVS-Editor: 1` → xin vé qua `AuthState::launch_ticket` (phiên đang đăng
+nhập) và trả `{ ticket, api }`. Unity `GameBootstrap` (chỉ trong Editor) bấm Play ở Bootstrap mà chưa có vé thì gọi cầu nối rồi đổi
+vé như khi Launcher mở bản mô phỏng thật. tokio thêm tính năng `net`.
+**Quyết định**: không đổi luồng vé (SRS 3.8.2) — token vẫn không rời Rust, Editor chỉ nhận vé 60 giây dùng một lần. Bản phát hành
+không có cầu nối. Chỉ nghe loopback; bắt buộc header riêng để trang web trong trình duyệt không xin vé hộ được (header lạ cần
+preflight CORS, cầu nối không trả lời preflight). Chưa đăng nhập → 401 `AUTH_REQUIRED`, Unity chạy chế độ dev như cũ.
+**Kiểm tra**: `cargo check`; `tauri:dev` chạy lại; curl có header → 401 `AUTH_REQUIRED` khi chưa đăng nhập, không header → 403.
+**Ảnh hưởng Agent-Rules**: 01 §7 (cầu nối dev cho Unity Editor); 03.
+
 ### 2026-11-13 · LCH-03 · Cập nhật bản mô phỏng, mở Unity bằng vé, khay
 
 **Đã làm**: `src-tauri/src/commands/client.rs` (bản đã cài, tải + SHA-256 + giải nén + cài, hủy tải, mở `AGVS.exe` bằng
