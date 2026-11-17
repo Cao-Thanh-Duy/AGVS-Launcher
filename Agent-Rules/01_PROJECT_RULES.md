@@ -172,9 +172,12 @@ components, shared ──╳──▶ features
 - **Cầu nối dev cho Unity Editor (LCH-DEV)**: chỉ bản dev (`debug_assertions`) — `dev_bridge.rs` nghe `127.0.0.1:47321`,
   `GET /dev/launch-ticket` + header `X-AGVS-Editor: 1` → `{ ticket, api }` bằng phiên đang đăng nhập. Unity `GameBootstrap` trong
   Editor gọi khi Play ở Bootstrap không có vé. Đổi cổng phải sửa cả `GameBootstrap.LauncherBridgePort`. Không thêm route trả token.
-- **Khay + nút X (LCH-03, BR-42)**: icon khay (Mở / Thoát, tooltip theo bài đang tập). Unity đang chạy → nút X chỉ ẩn
-  Launcher; Thoát ở khay → sự kiện `quit-requested` → `QuitGuard` hỏi MSG-79 → `app_quit({confirmed})` gửi WM_CLOSE, đợi
-  Unity thoát rồi mới thoát Launcher.
+- **Khay + nút X (LCH-03, BR-42; L-UI-10)**: icon khay (Mở / Thoát, tooltip theo bài đang tập). Nút X / Alt+F4 không đóng
+  ngay: Rust chặn `CloseRequested` và gửi `close-requested` → `QuitGuard` hỏi **Thu nhỏ xuống khay** (`app_hide`, chạy nền)
+  hay **Thoát hẳn** (`app_quit({confirmed: false})`; mô phỏng đang chạy → `SIMULATOR_RUNNING` → MSG-79). Thoát ở khay →
+  `quit-requested` → MSG-79 → `app_quit({confirmed: true})` gửi WM_CLOSE, đợi Unity thoát rồi mới thoát Launcher.
+  `QuitGuard` đặt ngoài `LauncherUpdateGate` để nút X hỏi được ở mọi màn. Chưa có ô "ghi nhớ lựa chọn" (Cài đặt còn là
+  màn chờ, không có chỗ đổi lại).
 - **Launcher tự cập nhật** (BR-45): `features/launcher-update` gọi `checkLauncherUpdate()` lúc khởi động, trước L-01; plugin hỏi
   `GET /launcher/update` và kiểm tra chữ ký bằng `plugins.updater.pubkey`. Bản `mandatory` phải cài xong mới đăng nhập; bản thường bỏ
   qua được một lần. Không cài khi Unity đang chạy. `npm run tauri:build` cần `TAURI_SIGNING_PRIVATE_KEY` và
@@ -185,10 +188,12 @@ components, shared ──╳──▶ features
 
 **Ý tưởng chung (L-UI-09, Duy chốt 13/11):** giao diện sáng "xám công nghiệp" — cửa sổ xám, khung xám nhạt bo góc,
 thẻ trắng ngà bo lớn (28px), chữ Manrope đậm, hành động chính là **viên mực đen** có vòng tròn trắng chứa icon.
-Hình xe và tàu bay là **ảnh tách nền render từ model Unity** của AGVS (`public/media/images/vehicles`). Logo: bản
-trắng gốc `AGVS_Material/AGVS_Image/Logo/02_AGVS_Icon_OnNavy_Transparent` — luôn đặt trên ô tối `bg-logo`; icon app + icon bộ cài
-(`src-tauri/icons`, `bundle.windows.nsis.installerIcon`) sinh bằng `npx tauri icon` từ bản `02_…_OnNavy_Background` bo góc
-(logo trắng trên ô navy để nhìn rõ trên mọi nền Explorer/taskbar).
+Hình xe và tàu bay là **ảnh tách nền render từ model Unity** của AGVS (`public/media/images/vehicles`). Logo (L-UI-10, Duy
+17/11): Launcher có **logo riêng** — ô navy bo góc, chữ A trắng + mũi tên xanh, góc trong suốt
+(`MEDIA.brand.launcher` = `brand/launcher-logo.png` 256 px), đặt thẳng không cần ô `bg-logo`, bo `rounded-[20%]` cho bóng khớp
+góc. Logo AGVS trắng là của bản mô phỏng Unity, không dùng trong Launcher. Icon app + icon bộ cài (`src-tauri/icons`,
+`bundle.windows.nsis.installerIcon`) và favicon sinh bằng `npx tauri icon` từ bản 1024 px của cùng logo (tách nền trắng ảnh Duy
+gửi theo khung bo góc, bán kính ≈ 20 % cạnh).
 
 **Hai chế độ sáng / tối** (nút trên Đăng xuất ở `IconRail`, lưu `localStorage` khoá `agvs.theme`, `useTheme`): lớp `.dark` trên
 `<html>` ghi đè token ở `globals.css`; hành động chính đảo thành viên sáng chữ tối. Đổi chế độ lan ra thành vòng tròn từ nút
@@ -206,7 +211,7 @@ trắng gốc `AGVS_Material/AGVS_Image/Logo/02_AGVS_Icon_OnNavy_Transparent` �
 | `stage-fg`, `stage-sub`, `stage-chip`   | đổi theo `data-cond`               | chữ + chip trên sân khấu Home theo ngày / đêm / mưa / sương mù |
 
 - Cửa sổ **không viền** (`decorations: false`): mọi màn bọc trong `WindowFrame` (TitleBar 34px + khung bo góc).
-- Sau đăng nhập: `IconRail` trái (96px: logo tròn đen + viên sáng chứa nút; chấm đen **trượt** tới mục đang chọn)
+- Sau đăng nhập: `IconRail` trái (96px: logo Launcher + viên sáng chứa nút; chấm đen **trượt** tới mục đang chọn)
   - nội dung. Thanh điều hướng chỉ có mục của Launcher (Trang chủ, Hồ sơ, Hướng dẫn, Cài đặt, Đăng xuất).
 - Home: đầu trang (tên hệ thống, ô lọc bài, chuông thông báo, thẻ người dùng) · sân khấu `HeroStage` (slide bài được
   giao tự chuyển 8 giây, xe lăn vào/ra, nền đổi theo điều kiện xem trước) · cột phải `AssignmentsPanel` + `SystemPanel`.

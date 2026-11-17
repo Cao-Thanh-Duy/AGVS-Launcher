@@ -17,8 +17,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
       <TooltipProvider>
         <LauncherUpdateGate>
           <AuthProvider>{children}</AuthProvider>
-          <QuitGuard />
         </LauncherUpdateGate>
+        {/* ngoài cổng cập nhật: nút X phải hỏi được cả lúc đang kiểm tra / cài bản Launcher mới */}
+        <QuitGuard />
       </TooltipProvider>
     </QueryClientProvider>
   );

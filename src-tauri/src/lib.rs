@@ -15,6 +15,16 @@ use tauri::{
 const TRAY_ID: &str = "agvs";
 /// UI nghe sự kiện này để hỏi MSG-79 trước khi thoát khi mô phỏng đang chạy.
 const QUIT_REQUESTED: &str = "quit-requested";
+/// Nút X / Alt+F4: UI hỏi thu nhỏ xuống khay (chạy nền) hay thoát hẳn (Duy 17/11).
+const CLOSE_REQUESTED: &str = "close-requested";
+
+/// Ẩn cửa sổ, Launcher chạy nền ở khay (mở lại bằng icon khay).
+#[tauri::command]
+fn app_hide(app: AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
+}
 
 fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -129,11 +139,10 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             // BR-42: mô phỏng đang chạy thì nút X chỉ ẩn Launcher xuống khay
+            // không đóng ngay: UI hỏi thu nhỏ xuống khay hay thoát hẳn (thoát khi mô phỏng chạy còn qua MSG-79)
             if let WindowEvent::CloseRequested { api, .. } = event {
-                if client::is_running() {
-                    api.prevent_close();
-                    let _ = window.hide();
-                }
+                api.prevent_close();
+                let _ = window.emit(CLOSE_REQUESTED, ());
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -151,6 +160,7 @@ pub fn run() {
             client::client_launch,
             client::client_status,
             app_quit,
+            app_hide,
         ])
         .run(tauri::generate_context!())
         .expect("Không khởi động được AGVS Launcher");

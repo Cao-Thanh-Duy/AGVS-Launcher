@@ -44,6 +44,21 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-17 · L-UI-10 · Logo riêng của Launcher, nút X hỏi thu nhỏ hay thoát
+
+**Đã làm**: Logo Launcher mới (ảnh Duy gửi): tách nền trắng theo khung bo góc (bán kính ≈ 20 % cạnh, mép khử răng cưa), phóng
+lên 1024 px → `npx tauri icon` sinh lại `src-tauri/icons` (icon app, khay, bộ cài) + `public/media/images/brand/launcher-logo.png`
+(256 px) + favicon. Thanh tiêu đề, thanh điều hướng, màn đăng nhập, màn cập nhật Launcher, màn chờ dùng logo mới thay ô
+`bg-logo` + logo AGVS trắng (logo đó là của bản mô phỏng); bỏ `agvs-icon-white.png`, `favicon.svg`. Nút X / Alt+F4: Rust chặn
+đóng, gửi `close-requested`; `QuitGuard` hỏi "Thu nhỏ xuống khay" (`app_hide`) hay "Thoát hẳn" (mô phỏng đang chạy → MSG-79);
+`QuitGuard` dời ra ngoài `LauncherUpdateGate`.
+**Quyết định**: không làm ô "ghi nhớ lựa chọn" vì Cài đặt còn là màn chờ, lưu rồi không có chỗ đổi lại. Trước đây X khi không
+chạy mô phỏng là thoát luôn, khi đang chạy là ẩn — nay luôn hỏi.
+**Kiểm tra**: lint 0 warning, build, cargo check; trình duyệt 1280×800: logo ở thanh tiêu đề + màn đăng nhập. `npx tauri build
+--debug` (tắt `createUpdaterArtifacts`, máy không có khóa ký) ra bộ cài NSIS; icon trong exe và bộ cài là logo mới. Chưa bấm X
+trên bản build (chờ Duy).
+**Ảnh hưởng Agent-Rules**: 01 §7 (nút X), §8 (logo); 03.
+
 ### 2026-11-17 · LCH-DEV · Unity Editor dùng tài khoản đang đăng nhập ở Launcher
 
 **Đã làm**: `src-tauri/src/dev_bridge.rs` (chỉ biên dịch ở bản dev, `#[cfg(debug_assertions)]`): Launcher `npm run tauri:dev` nghe

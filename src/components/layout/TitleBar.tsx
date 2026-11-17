@@ -19,10 +19,8 @@ export function TitleBar({ className }: { className?: string }) {
       )}
     >
       <span data-tauri-drag-region className="pointer-events-none flex items-center gap-2">
-        {/* Logo AGVS trắng trên ô tròn tối — nhìn rõ ở cả chế độ sáng và tối */}
-        <span className="grid size-5 place-items-center rounded-md bg-logo">
-          <img src={MEDIA.brand.iconWhite} alt="" className="size-3.5 object-contain" />
-        </span>
+        {/* Logo Launcher: ô xanh navy có sẵn trong ảnh — nhìn rõ ở cả chế độ sáng và tối */}
+        <img src={MEDIA.brand.launcher} alt="" className="size-5" />
         AGVS Launcher
       </span>
       <div className="flex gap-0.5">

@@ -25,9 +25,11 @@ export function IconRail({ onLogout }: { onLogout: () => void }) {
 
   return (
     <nav aria-label="Điều hướng chính" className="flex w-24 shrink-0 flex-col items-center gap-5 py-5">
-      <div className="grid size-14 animate-in place-items-center overflow-hidden rounded-full bg-logo shadow-cta duration-700 ease-spring zoom-in-50">
-        <img src={MEDIA.brand.iconWhite} alt="AGVS" className="size-10 object-contain" />
-      </div>
+      <img
+        src={MEDIA.brand.launcher}
+        alt="AGVS Launcher"
+        className="size-14 animate-in rounded-[20%] shadow-cta duration-700 ease-spring zoom-in-50"
+      />
 
       <div className="flex w-[60px] flex-1 animate-in flex-col items-center rounded-full bg-rail py-2 shadow-float delay-100 duration-700 ease-out-expo fade-in-0 fill-mode-both slide-in-from-left-6">
         <ul className="relative flex flex-col items-center" style={{ gap: GAP }}>

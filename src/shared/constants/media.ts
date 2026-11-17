@@ -9,8 +9,8 @@ export const MEDIA = {
   },
   // Ảnh tách nền render từ model Unity của AGVS (L-UI-09)
   brand: {
-    // Logo AGVS gốc: AGVS_Material/AGVS_Image/Logo (02 trắng) — nền trong suốt
-    iconWhite: '/media/images/brand/agvs-icon-white.png',
+    // Logo riêng của Launcher (Duy gửi 17/11): ô navy bo góc, góc trong suốt, 256 px. Logo AGVS trắng là của bản mô phỏng.
+    launcher: '/media/images/brand/launcher-logo.png',
   },
   vehicles: {
     pushbackA320: '/media/images/vehicles/pushback-a320-f16d.webp',

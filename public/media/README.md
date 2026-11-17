@@ -23,9 +23,9 @@ Có ảnh chụp từ Unity thì thay file (giữ tên) để Launcher dùng hì
 
 Ảnh tách nền (WebP có kênh alpha) chụp từ model trong dự án Unity AGVS — tài sản của nhóm, không cần ghi nguồn ngoài:
 
-| File                               | Nội dung                                          |
-| ---------------------------------- | ------------------------------------------------- |
-| `brand/agvs-icon.png`              | Logo AGVS (trắng + xanh) 128 px, đặt trên nền đen |
-| `vehicles/pushback-a320-f16d.webp` | F16D + towbar đẩy A320, nhìn ngang (mũi trái)     |
-| `vehicles/f16d-side.webp`          | BLISS-FOX F16D nhìn ngang                         |
-| `vehicles/f4d-side.webp`           | BLISS-FOX F4D góc 3/4                             |
+| File                               | Nội dung                                                                                                                                                                      |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brand/launcher-logo.png`          | Logo riêng của AGVS Launcher (Duy gửi 17/11), ô navy bo góc, góc trong suốt, 256 px. Bản 1024 px sinh icon app (`src-tauri/icons`). Logo AGVS trắng là của bản mô phỏng Unity |
+| `vehicles/pushback-a320-f16d.webp` | F16D + towbar đẩy A320, nhìn ngang (mũi trái)                                                                                                                                 |
+| `vehicles/f16d-side.webp`          | BLISS-FOX F16D nhìn ngang                                                                                                                                                     |
+| `vehicles/f4d-side.webp`           | BLISS-FOX F4D góc 3/4                                                                                                                                                         |
