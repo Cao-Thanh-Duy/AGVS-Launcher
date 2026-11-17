@@ -19,9 +19,7 @@ export function LauncherUpdateGate({ children }: { children: ReactNode }) {
   return (
     <WindowFrame>
       <div className="m-auto w-full max-w-[400px] animate-in px-10 duration-700 fade-in-0 slide-in-from-bottom-4">
-        <span className="grid size-12 place-items-center rounded-full bg-logo shadow-cta">
-          <img src={MEDIA.brand.iconWhite} alt="" className="size-8 object-contain" />
-        </span>
+        <img src={MEDIA.brand.launcher} alt="" className="size-12 rounded-[20%] shadow-cta" />
         <h1 className="mt-6 text-3xl font-extrabold tracking-tight">
           {failed ? 'Chưa cập nhật được' : 'Cập nhật Launcher'}
         </h1>

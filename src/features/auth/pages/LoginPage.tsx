@@ -45,9 +45,7 @@ export function LoginPage() {
       {/* Trái: giới thiệu */}
       <section className="relative flex min-w-0 flex-1 flex-col pt-3 pr-2 pb-2 pl-3.5">
         <div className="flex animate-[rise_.7s_var(--ease-out-expo)_both] items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-logo shadow-cta">
-            <img src={MEDIA.brand.iconWhite} alt="" className="size-8 object-contain" />
-          </span>
+          <img src={MEDIA.brand.launcher} alt="" className="size-12 shrink-0 rounded-[20%] shadow-cta" />
           <p className="text-[22px] leading-tight font-extrabold tracking-tight xl:text-[26px]">
             Airport Ground Vehicle Simulation System
           </p>
