@@ -26,7 +26,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: data: blob:; media-src 'self' asset: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:4010 http://localhost:5000 https://agvs.example.com"
+      "csp": "default-src 'self'; img-src 'self' asset: data: blob:; media-src 'self' asset: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:4010 http://localhost:5000 https://agvs-api.hisoft.vn"
     }
   },
   "bundle": {
@@ -49,7 +49,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEyMDQ1RTQyNTc5RTU3ODUKUldTRlY1NVhRbDRFb2k4Y3AwUjRhbGkraTE4bGNVWjM2aDFQbzNpV0dIY2JFeEZPSHhacDQ0aU4K",
-      "endpoints": ["https://agvs.example.com/api/v1/launcher/update"],
+      "endpoints": ["https://agvs-api.hisoft.vn/api/v1/launcher/update"],
       "windows": {
         "installMode": "passive"
       }

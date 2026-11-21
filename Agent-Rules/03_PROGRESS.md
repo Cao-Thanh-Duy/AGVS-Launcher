@@ -33,7 +33,7 @@
 
 ### Việc kỹ thuật còn treo
 
-- [ ] Launcher tự cập nhật: thay `agvs.example.com` trong `tauri.conf.json` bằng tên miền thật; khi có `launch_simulator`, chặn cài lúc Unity đang chạy.
+- [x] Launcher tự cập nhật: `tauri.conf.json` + `.env.production` trỏ `agvs-api.hisoft.vn` (LCH-05, 21/11). [ ] Còn ký bản phát hành bằng khóa của Duy.
 - [x] Máy dev của Duy đã có Rust 1.100 (13/11): `src-tauri/` compile được, `tauri:build` ra bộ cài NSIS.
 - [x] Lưu phiên đăng nhập bằng Windows Credential Manager khi Ghi nhớ, khôi phục bằng refresh xoay vòng (LCH-01).
 - [ ] Chạy lại AR-07 sau khi Unity gửi bản ghi `ABORTED` trước khi tiến trình thoát. Xem nhật ký 12/11.
@@ -44,6 +44,13 @@
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-11-21 · LCH-05 · Tự cập nhật và bản phát hành trỏ VPS
+
+**Đã làm** (nhánh `fix/LCH-05-cap-nhat-launcher-vps`): `tauri.conf.json` — `plugins.updater.endpoints` và CSP `connect-src` đổi `agvs.example.com` → `agvs-api.hisoft.vn`; `.env.production` — `VITE_API_URL=https://agvs-api.hisoft.vn/api/v1`. Trước đây bản phát hành không bao giờ hỏi được bản Launcher mới, và build release phải đặt `VITE_API_URL` bằng tay.
+**Kiểm tra**: `GET https://agvs-api.hisoft.vn/api/v1/launcher/update` trả 204 (chưa có bản Launcher mới). `npx tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'` (máy không có khóa ký) ra bộ cài NSIS. Bản mô phỏng Unity `/main/develop` cs:445 build lại, chép vào `%LOCALAPPDATA%\AGVS\Client\1.0.0\AGVS-Simulator` để Duy thử.
+**Chưa kiểm**: Launcher tự cập nhật thật (cần phát hành một bản Launcher có ký lên VPS).
+**Ảnh hưởng Agent-Rules**: 03.
 
 ### 2026-11-21 · LCH-04 · Chọn thư mục cài bản mô phỏng, hướng dẫn cấu hình máy
 
