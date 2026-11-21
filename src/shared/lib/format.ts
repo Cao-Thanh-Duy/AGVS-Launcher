@@ -38,3 +38,9 @@ export function formatDateTime(iso: string): string {
 export function formatMegabytes(bytes: number): string {
   return `${formatDecimal(bytes / (1024 * 1024))} MB`;
 }
+
+/** Dung lượng ổ đĩa: dưới 1 GB hiện MB ("850 MB"), từ 1 GB hiện GB ("1,2 GB"). */
+export function formatBytes(bytes: number): string {
+  const gb = bytes / (1024 * 1024 * 1024);
+  return gb >= 1 ? `${formatDecimal(gb)} GB` : formatMegabytes(bytes);
+}
