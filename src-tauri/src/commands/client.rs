@@ -1,6 +1,7 @@
 //! Simulation Client trên máy: bản đã cài, tải + SHA-256 + cài bản mới, mở Unity bằng vé, đọc trạng thái.
 //!
-//! Thư mục: `%LOCALAPPDATA%\AGVS\Client\<version>\` (mỗi bản một thư mục), `installed.json` ghi bản đang dùng.
+//! Thư mục: `<thư mục cài>\<version>\` (mỗi bản một thư mục), `installed.json` ghi bản đang dùng. Thư mục cài mặc định
+//! `%LOCALAPPDATA%\AGVS\Client`, đổi được ở Cài đặt (`install_dir.rs`, LCH-04).
 //! Unity ghi `%LOCALAPPDATA%\AGVS\client-status.json` (không chứa token) để Launcher hiện trạng thái (BR-42).
 
 use std::{
@@ -17,23 +18,18 @@ use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Emitter, State};
 use tokio::{io::AsyncWriteExt, sync::Mutex};
 
-use super::{auth::AuthError, auth::AuthState, simulator};
+use super::{
+    auth::AuthError,
+    auth::AuthState,
+    install_dir::{agvs_dir, client_dir},
+    simulator,
+};
 
 const EXE_NAME: &str = "AGVS.exe";
 const MANIFEST: &str = "installed.json";
 const STATUS_FILE: &str = "client-status.json";
 const PROGRESS_EVENT: &str = "client-install-progress";
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
-
-fn agvs_dir() -> io::Result<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(|dir| PathBuf::from(dir).join("AGVS"))
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "LOCALAPPDATA"))
-}
-
-fn client_dir() -> io::Result<PathBuf> {
-    Ok(agvs_dir()?.join("Client"))
-}
 
 fn io_error(code: &'static str, message: &'static str) -> impl FnOnce(io::Error) -> AuthError {
     move |_| AuthError::new(code, message)
@@ -59,7 +55,8 @@ fn read_manifest() -> Option<(InstalledClient, PathBuf)> {
 /// Trạng thái tải đang chạy — chỉ một lượt cài mỗi lúc, hủy được giữa chừng.
 #[derive(Default)]
 pub struct ClientState {
-    installing: Mutex<()>,
+    /// Giữ khóa trong lúc tải / cài; đổi thư mục cài (install_dir.rs) cũng lấy khóa này để không chạy chồng.
+    pub(super) installing: Mutex<()>,
     cancel: AtomicBool,
 }
 

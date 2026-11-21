@@ -49,6 +49,7 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 | Auth desktop  | `reqwest` + `tokio` trong Rust, `windows-sys` cho Win32                 | Giữ token trong Rust, dùng Credential Manager và gửi WM_CLOSE   |
 | Font          | Manrope (variable), JetBrains Mono — self-host `@fontsource-variable`   | Không dùng CDN (app phải chạy offline); Manrope có tiếng Việt   |
 | Tự cập nhật   | `tauri-plugin-updater`, `tauri-plugin-process`                          | Launcher tự cập nhật từ gói ký (BR-45)                          |
+| Hộp thoại     | `tauri-plugin-dialog` (chỉ gọi từ Rust)                                 | Hộp chọn thư mục của Windows ở Cài đặt (LCH-04)                 |
 | Chất lượng    | ESLint 10 (flat), Prettier 3 + `prettier-plugin-tailwindcss`, husky     | pre-commit: lint-staged; pre-push: chặn `main` + lint/typecheck |
 
 Thêm thư viện mới: phải có lý do, ghi vào bảng trên + nhật ký PROGRESS. Thêm component shadcn: viết vào
@@ -166,6 +167,12 @@ components, shared ──╳──▶ features
   `AGVS.exe` (ở gốc zip hoặc một thư mục con). `client_install` tải (HTTPS; bản debug cho phép loopback HTTP), tính SHA-256
   khi tải, sai mã → xóa gói; giải nén vào `<version>.staging` rồi đổi tên (chặn zip slip), xóa bản cũ. Tiến độ gửi qua sự
   kiện `client-install-progress`; `client_cancel_install` hủy. Không cài khi Unity đang chạy.
+- **Thư mục cài (LCH-04)**: mặc định `%LOCALAPPDATA%\AGVS\Client`; Cài đặt đổi được → lưu `clientDir` trong
+  `%LOCALAPPDATA%\AGVS\launcher-settings.json`; mọi command đọc thư mục qua `install_dir::client_dir()` (không tự ghép đường dẫn).
+  `client_pick_install_dir` mở hộp chọn (`tauri-plugin-dialog` gọi từ Rust, không cấp quyền dialog cho WebView); thư mục có dữ
+  liệu khác thì cài vào con `AGVS Client`. `client_set_install_dir` kiểm quyền ghi, chuyển bản đang cài (cùng ổ đổi tên, khác ổ chép
+  rồi xóa; lỗi → giữ bản cũ), không chạy khi Unity mở hoặc đang tải / cài (dùng chung khóa `ClientState.installing`).
+  `client-status.json` của Unity vẫn ở `%LOCALAPPDATA%\AGVS`.
 - **Mở Unity (LCH-03)**: `client_launch` xin vé qua `AuthState::launch_ticket`, xóa `client-status.json` cũ rồi chạy
   `AGVS.exe --launch-ticket=… --api=<URL bản build> --lang=vi [--exercise=<uuid>]`. `client_status` trả tiến trình còn chạy +
   nội dung `client-status.json`; UI hỏi mỗi 2 giây (`hooks/useClientSession.ts`), Unity báo `FAILED` thì hiện theo `messageCode`.
@@ -176,8 +183,7 @@ components, shared ──╳──▶ features
   ngay: Rust chặn `CloseRequested` và gửi `close-requested` → `QuitGuard` hỏi **Thu nhỏ xuống khay** (`app_hide`, chạy nền)
   hay **Thoát hẳn** (`app_quit({confirmed: false})`; mô phỏng đang chạy → `SIMULATOR_RUNNING` → MSG-79). Thoát ở khay →
   `quit-requested` → MSG-79 → `app_quit({confirmed: true})` gửi WM_CLOSE, đợi Unity thoát rồi mới thoát Launcher.
-  `QuitGuard` đặt ngoài `LauncherUpdateGate` để nút X hỏi được ở mọi màn. Chưa có ô "ghi nhớ lựa chọn" (Cài đặt còn là
-  màn chờ, không có chỗ đổi lại).
+  `QuitGuard` đặt ngoài `LauncherUpdateGate` để nút X hỏi được ở mọi màn. Chưa có ô "ghi nhớ lựa chọn".
 - **Launcher tự cập nhật** (BR-45): `features/launcher-update` gọi `checkLauncherUpdate()` lúc khởi động, trước L-01; plugin hỏi
   `GET /launcher/update` và kiểm tra chữ ký bằng `plugins.updater.pubkey`. Bản `mandatory` phải cài xong mới đăng nhập; bản thường bỏ
   qua được một lần. Không cài khi Unity đang chạy. `npm run tauri:build` cần `TAURI_SIGNING_PRIVATE_KEY` và

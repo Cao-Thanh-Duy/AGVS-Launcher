@@ -16,6 +16,7 @@
 | LCH-03        | Cập nhật bản mô phỏng thật, mở Unity bằng vé, trạng thái client, khay + nút X       | 🔄 Đang làm        | feature/LCH-03-client-update-launch                  |
 | L-UI-09       | Giao diện Login + Home "xám công nghiệp", sáng/tối, animation, gộp LCH-01           | 🔄 Đang làm        | feature/L-UI-09-launcher-restyle                     |
 | 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | 🔄 Đang làm        | Phần auth ở LCH-01                                   |
+| LCH-04        | Cài đặt: xem / đổi thư mục cài bản mô phỏng; Hướng dẫn: cấu hình máy laptop + PC    | 🔄 Review          | feature/LCH-04-thu-muc-cai-cau-hinh                  |
 
 ## Đang mở
 
@@ -43,6 +44,20 @@
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-11-21 · LCH-04 · Chọn thư mục cài bản mô phỏng, hướng dẫn cấu hình máy
+
+**Đã làm** (nhánh `feature/LCH-04-thu-muc-cai-cau-hinh`; Duy 21/11: hoàn thiện Launcher — xem và chọn đường dẫn cài đặt, thêm mục hướng dẫn đề xuất cấu hình máy tối thiểu tới khuyến nghị cho laptop và PC)
+
+- **Cài đặt** (`features/settings`, thay màn chờ): thẻ "Thư mục cài bản mô phỏng" — đường dẫn đang cài, bản đang cài, dung lượng, chỗ trống trên ổ (dưới 5 GB thì cảnh báo "sắp đầy"); nút **Đổi thư mục…** (hộp chọn thư mục của Windows → hiện đường dẫn mới + bản sẽ được chuyển sang, bấm Chuyển sang đây / Hủy), **Mở thư mục** (File Explorer), **Về mặc định** (khi đang dùng thư mục tự chọn). Lỗi hiện theo câu Rust trả (Unity đang chạy, đang cập nhật, không có quyền ghi, ổ đầy).
+- Rust `commands/install_dir.rs`: `client_install_dir`, `client_open_install_dir`, `client_pick_install_dir`, `client_set_install_dir`; `client.rs` đọc thư mục qua `install_dir::client_dir()`. Lựa chọn lưu ở `%LOCALAPPDATA%\AGVS\launcher-settings.json` (`clientDir`). Chọn thư mục đang có dữ liệu khác (vd. `D:\Games`) thì cài vào `D:\Games\AGVS Client`. Đổi thư mục: kiểm quyền ghi, chuyển bản đang cài (cùng ổ đổi tên, khác ổ chép rồi xóa bản cũ, lỗi giữa chừng xóa bản chép dở và giữ bản cũ), bỏ gói tải dở; chặn khi Unity đang chạy / đang tải cài, chặn thư mục nằm trong (hoặc chứa) thư mục hiện tại. Đổi xong Trang chủ đọc lại bản trên máy.
+- **Hướng dẫn** (`features/help`, thay màn chờ): "Cấu hình máy đề xuất" — tab Laptop / Máy bàn (PC), hai thẻ Tối thiểu (mức đồ hoạ Thấp ~30 khung hình/giây) và Khuyến nghị (mức Cao từ 60 khung hình/giây): hệ điều hành, CPU, RAM, card đồ hoạ, ổ đĩa, màn hình, mức đồ hoạ; khối Lưu ý (laptop cắm sạc + chọn card rời, card tích hợp chưa hỗ trợ chính thức, PC cắm màn hình vào card rời, cần mạng khi đăng nhập / tải bản, đổi mức đồ hoạ trong mô phỏng, đổi thư mục cài khi ổ C đầy).
+- `shared/lib/format.ts`: `formatBytes` (MB / GB).
+
+**Quyết định**: thư viện mới `tauri-plugin-dialog` (hộp chọn thư mục chuẩn của Windows), gọi từ Rust nên không thêm quyền dialog cho WebView. Cấu hình máy là **đề xuất** theo Unity 6 URP + bản cài ~1,2 GB; mới chạy thử trên laptop RTX 3050 Ti 1920 × 1080, chưa đo trên máy cấu hình tối thiểu.
+**Kiểm tra**: `npm run lint`, `npm run build`, `cargo clippy --all-targets` sạch; `cargo test --lib install_dir` 4/4 (chuyển bản cài sang thư mục trống và thư mục có sẵn file, thêm "AGVS Client", so đường dẫn). Trình duyệt 1280 × 800 và 1100 × 700 (tạm cho phiên giả để vào khung sau đăng nhập, đã trả lại): Cài đặt, Hướng dẫn tab Laptop / PC.
+**Chưa kiểm**: bấm Đổi thư mục / Mở thư mục trên app desktop thật (hộp chọn thư mục, chuyển sang ổ khác), tải bản mới vào thư mục tự chọn.
+**Ảnh hưởng Agent-Rules**: 01 §2 (tauri-plugin-dialog), §7 (thư mục cài); 03.
 
 ### 2026-11-21 · LCH-DEV · Chưa có bản phát hành mà máy đã có bản mô phỏng thì vẫn vào được
 

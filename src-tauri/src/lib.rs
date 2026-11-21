@@ -5,7 +5,7 @@ mod commands;
 mod dev_bridge;
 use std::time::Duration;
 
-use commands::{auth, client};
+use commands::{auth, client, install_dir};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -76,6 +76,7 @@ pub fn run() {
         .manage(client::ClientState::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // bản dev: Unity Editor bấm Play ở Bootstrap xin vé qua Launcher đang đăng nhập (dev_bridge.rs)
             #[cfg(debug_assertions)]
@@ -159,6 +160,10 @@ pub fn run() {
             client::client_cancel_install,
             client::client_launch,
             client::client_status,
+            install_dir::client_install_dir,
+            install_dir::client_open_install_dir,
+            install_dir::client_pick_install_dir,
+            install_dir::client_set_install_dir,
             app_quit,
             app_hide,
         ])
