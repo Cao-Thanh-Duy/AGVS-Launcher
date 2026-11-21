@@ -136,7 +136,9 @@ export function useUpdatePreview(overview: HomeOverview): UpdatePreview {
         () =>
           setStage(
             overview.publishedVersion === null
-              ? 'no-release'
+              ? installedVersion === null
+                ? 'no-release'
+                : 'up-to-date'
               : installedVersion === null
                 ? 'not-installed'
                 : installedVersion === overview.publishedVersion
