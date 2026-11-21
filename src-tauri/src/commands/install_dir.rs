@@ -362,6 +362,99 @@ pub async fn client_set_install_dir(
     .map_err(|_| AuthError::new("CLIENT_DIR_MOVE_FAILED", "Đổi thư mục bị gián đoạn."))?
 }
 
+/// Xóa phần bản mô phỏng trong thư mục cài: thư mục phiên bản ghi trong `installed.json`, `installed.json`, gói tải dở,
+/// thư mục `*.staging`. Không đụng file khác người dùng để chung thư mục, không đụng dữ liệu Unity ở `%LOCALAPPDATA%\AGVS`
+/// (kết quả chưa gửi, phiên). Thư mục cài trống sau khi xóa thì xóa luôn. Trả số byte đã giải phóng.
+fn remove_client_files(dir: &Path) -> Result<u64, AuthError> {
+    let fail = |message: &'static str| AuthError::new("CLIENT_UNINSTALL_FAILED", message);
+    let before = dir_size(dir);
+    // installed.json có mà không đọc được: dừng, không xóa gì — xóa nó đi thì bản cài thành file mồ côi, Launcher không gỡ được nữa
+    if dir.join(MANIFEST).is_file() && installed_version(dir).is_none() {
+        return Err(fail(
+            "Thông tin bản cài bị hỏng nên không gỡ tự động được. Hãy xóa thư mục cài bằng tay.",
+        ));
+    }
+    if let Some(version) = installed_version(dir) {
+        // Phiên bản đã kiểm khi cài (chữ, số, dấu chấm, gạch ngang) — vẫn chặn "..", "\" phòng file bị sửa tay
+        if version.contains("..") || version.contains(['\\', '/']) || version.is_empty() {
+            return Err(fail(
+                "Thông tin bản cài không hợp lệ. Hãy xóa thư mục cài bằng tay.",
+            ));
+        }
+        let version_dir = dir.join(&version);
+        if version_dir.exists() {
+            fs::remove_dir_all(&version_dir).map_err(|_| {
+                fail("Không xóa được bản mô phỏng (có file đang mở?). Đóng mô phỏng rồi thử lại.")
+            })?;
+        }
+    }
+    let _ = fs::remove_dir_all(dir.join("downloads"));
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten() {
+            if entry.file_name().to_string_lossy().ends_with(".staging") {
+                let _ = fs::remove_dir_all(entry.path());
+            }
+        }
+    }
+    let _ = fs::remove_file(dir.join(format!("{MANIFEST}.tmp")));
+    fs::remove_file(dir.join(MANIFEST))
+        .or_else(|e| {
+            if e.kind() == io::ErrorKind::NotFound {
+                Ok(())
+            } else {
+                Err(e)
+            }
+        })
+        .map_err(|_| fail("Không xóa được thông tin bản cài."))?;
+    let _ = fs::remove_dir(dir); // chỉ xóa được khi đã trống
+    Ok(before.saturating_sub(dir_size(dir)))
+}
+
+fn simulator_running() -> bool {
+    !simulator::running_processes()
+        .unwrap_or_default()
+        .is_empty()
+}
+
+/// Gỡ bản mô phỏng (Cài đặt ▸ Gỡ bản mô phỏng). Không gỡ khi Unity đang mở hoặc đang tải / cài bản mới.
+#[tauri::command]
+pub async fn client_uninstall(app: AppHandle) -> Result<InstallDirInfo, AuthError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state: State<'_, ClientState> = tauri::Manager::state(&app);
+        if simulator_running() {
+            return Err(AuthError::new(
+                "SIMULATOR_RUNNING",
+                "Đóng mô phỏng trước khi gỡ.",
+            ));
+        }
+        let _guard = state.installing.try_lock().map_err(|_| {
+            AuthError::new(
+                "CLIENT_INSTALL_BUSY",
+                "Đang cập nhật bản mô phỏng. Hủy hoặc đợi cập nhật xong rồi gỡ.",
+            )
+        })?;
+        let dir =
+            client_dir().map_err(|_| AuthError::new("CLIENT_IO", "Không tìm thấy thư mục cài."))?;
+        remove_client_files(&dir)?;
+        info()
+    })
+    .await
+    .map_err(|_| AuthError::new("CLIENT_UNINSTALL_FAILED", "Gỡ bị gián đoạn."))?
+}
+
+/// `agvs-launcher.exe --remove-client`: bộ gỡ Launcher (NSIS, windows/hooks.nsh) gọi khi người dùng chọn xóa luôn bản mô phỏng.
+/// Chạy không mở cửa sổ. Mã thoát: 0 đã xóa / không có gì để xóa, 1 mô phỏng đang chạy, 2 lỗi.
+pub fn remove_client_cli() -> i32 {
+    if simulator_running() {
+        return 1;
+    }
+    match client_dir() {
+        Ok(dir) if dir.exists() => remove_client_files(&dir).map_or(2, |_| 0),
+        Ok(_) => 0,
+        Err(_) => 2,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -432,6 +525,42 @@ mod tests {
         assert!(to2.join("keep.txt").is_file());
         assert_eq!(installed_version(&to2).as_deref(), Some("1.0.0"));
         assert!(dir_size(&to2) > 0);
+        let _ = fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn go_ban_mo_phong_chi_xoa_file_cua_launcher() {
+        let base = std::env::temp_dir().join(format!("agvs-remove-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        // Thư mục chỉ có bản cài: xóa sạch, xóa luôn thư mục
+        let only = base.join("only");
+        fake_install(&only);
+        fs::create_dir_all(only.join("1.0.1.staging")).unwrap();
+        assert!(matches!(remove_client_files(&only), Ok(freed) if freed > 0));
+        assert!(!only.exists());
+        // Thư mục chung với file khác: giữ file khác, không còn bản cài
+        let shared = base.join("shared");
+        fake_install(&shared);
+        fs::write(shared.join("ghi-chu.txt"), b"keep").unwrap();
+        assert!(remove_client_files(&shared).is_ok());
+        assert!(shared.join("ghi-chu.txt").is_file());
+        assert!(!shared.join(MANIFEST).exists());
+        assert!(!shared.join("1.0.0").exists());
+        assert!(!shared.join("downloads").exists());
+        assert_eq!(installed_version(&shared), None);
+        // Chưa cài: không lỗi
+        assert!(remove_client_files(&base.join("trong")).is_ok());
+        // installed.json hỏng: báo lỗi, không xóa gì
+        let broken = base.join("broken");
+        fake_install(&broken);
+        fs::write(broken.join(MANIFEST), br#"{"version":"1.0.0","exe":"A\B"}"#).unwrap();
+        assert!(remove_client_files(&broken).is_err());
+        assert!(broken.join(MANIFEST).is_file());
+        assert!(broken
+            .join("1.0.0")
+            .join("AGVS-Simulator")
+            .join("AGVS.exe")
+            .is_file());
         let _ = fs::remove_dir_all(base);
     }
 

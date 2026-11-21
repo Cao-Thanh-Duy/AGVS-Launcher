@@ -51,3 +51,19 @@ export function useChangeInstallDir() {
     },
   });
 }
+
+/** Gỡ bản mô phỏng khỏi thư mục cài (không đụng kết quả chưa gửi / đăng nhập đã ghi nhớ). */
+export function useUninstallClient() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      inTauri
+        ? invokeDesktop<InstallDirInfo>('client_uninstall')
+        : Promise.resolve({ ...MOCK, installedVersion: null, usedBytes: 0 }),
+    onSuccess: (info) => {
+      queryClient.setQueryData(settingsKeys.installDir, info);
+      // Trang chủ thấy chưa cài → nút chính thành Tải (khóa ['home', …] của features/home)
+      void queryClient.invalidateQueries({ queryKey: ['home'] });
+    },
+  });
+}

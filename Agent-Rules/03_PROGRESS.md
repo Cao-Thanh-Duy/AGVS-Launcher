@@ -45,6 +45,19 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-21 · LCH-06 · Gỡ bản mô phỏng
+
+**Đã làm** (nhánh `feature/LCH-06-go-ban-mo-phong`; Duy 21/11: Launcher chưa cho gỡ bản mô phỏng)
+
+- Cài đặt ▸ thẻ Thư mục cài: nút **Gỡ bản mô phỏng** (chữ đỏ, chỉ hiện khi đã cài) → khung xác nhận đỏ "Gỡ bản mô phỏng 1.0.0 và giải phóng 1,2 GB?" (không hoàn tác được; đăng nhập đã ghi nhớ và kết quả chưa gửi không bị xóa) → "Đã gỡ… Muốn tập lại thì vào Trang chủ bấm Tải"; Trang chủ đọc lại, nút chính thành Tải.
+- Rust `install_dir.rs`: `client_uninstall` (chặn khi Unity đang chạy / đang tải cài), `remove_client_files` (chỉ xóa thư mục phiên bản trong `installed.json`, `installed.json`, `downloads`, `*.staging`; thư mục trống thì xóa luôn; `installed.json` hỏng thì dừng, không xóa gì), `remove_client_cli` cho cờ `--remove-client` (`main.rs`, không mở cửa sổ).
+- Gỡ Launcher bằng Windows: hook NSIS `src-tauri/windows/hooks.nsh` (`bundle.windows.nsis.installerHooks`) hỏi "Xóa luôn bản mô phỏng AGVS đã tải về máy này?" → Có thì chạy `agvs-launcher.exe --remove-client`; mô phỏng đang chạy / lỗi thì báo để xóa tay. Không hỏi khi Launcher tự cập nhật (`/UPDATE`) hay gỡ im lặng.
+
+**Quyết định**: bộ gỡ gọi chính Launcher xóa vì chỉ Launcher biết thư mục cài người dùng đã chọn (LCH-04). Mặc định của câu hỏi là Không (giữ lại, cài lại Launcher không phải tải lại).
+**Kiểm tra**: lint, build, `cargo clippy --all-targets` sạch; `cargo test --lib install_dir` 5/5 (thêm: chỉ xóa file của Launcher, giữ file khác trong thư mục chung, `installed.json` hỏng không xóa gì). `npx tauri build` (tắt gói tự cập nhật) biên dịch được hook NSIS. Bản release `agvs-launcher.exe --remove-client` với `LOCALAPPDATA` trỏ thư mục tạm: hợp lệ → xóa sạch `Client`, giữ `outbox`, mã 0; `installed.json` hỏng → mã 2, không xóa gì. Trình duyệt 1100 × 700 (tạm phiên giả + mở khóa nút, đã trả lại): khung xác nhận, trạng thái sau khi gỡ.
+**Chưa kiểm**: gỡ trên app desktop thật; chạy bộ gỡ Launcher (Windows ▸ Apps) để thấy câu hỏi.
+**Ảnh hưởng Agent-Rules**: 01 §7 (gỡ bản mô phỏng); 03.
+
 ### 2026-11-21 · LCH-05 · Tự cập nhật và bản phát hành trỏ VPS
 
 **Đã làm** (nhánh `fix/LCH-05-cap-nhat-launcher-vps`): `tauri.conf.json` — `plugins.updater.endpoints` và CSP `connect-src` đổi `agvs.example.com` → `agvs-api.hisoft.vn`; `.env.production` — `VITE_API_URL=https://agvs-api.hisoft.vn/api/v1`. Trước đây bản phát hành không bao giờ hỏi được bản Launcher mới, và build release phải đặt `VITE_API_URL` bằng tay.

@@ -173,6 +173,11 @@ components, shared ──╳──▶ features
   liệu khác thì cài vào con `AGVS Client`. `client_set_install_dir` kiểm quyền ghi, chuyển bản đang cài (cùng ổ đổi tên, khác ổ chép
   rồi xóa; lỗi → giữ bản cũ), không chạy khi Unity mở hoặc đang tải / cài (dùng chung khóa `ClientState.installing`).
   `client-status.json` của Unity vẫn ở `%LOCALAPPDATA%\AGVS`.
+- **Gỡ bản mô phỏng (LCH-06)**: `client_uninstall` (Cài đặt ▸ Gỡ bản mô phỏng) và `agvs-launcher.exe --remove-client` (bộ gỡ
+  Launcher gọi qua hook NSIS `src-tauri/windows/hooks.nsh`, hỏi trước khi xóa, bỏ qua khi tự cập nhật `/UPDATE` hoặc gỡ im lặng)
+  dùng chung `install_dir::remove_client_files`: chỉ xóa thư mục phiên bản ghi trong `installed.json`, `installed.json`, `downloads`,
+  `*.staging`; thư mục trống thì xóa luôn. Không đụng file khác trong thư mục, không đụng `%LOCALAPPDATA%\AGVS` (kết quả chưa gửi,
+  phiên Unity) và Credential Manager. `installed.json` hỏng → báo lỗi, không xóa gì. `--remove-client` trả 0 / 1 (Unity chạy) / 2.
 - **Mở Unity (LCH-03)**: `client_launch` xin vé qua `AuthState::launch_ticket`, xóa `client-status.json` cũ rồi chạy
   `AGVS.exe --launch-ticket=… --api=<URL bản build> --lang=vi [--exercise=<uuid>]`. `client_status` trả tiến trình còn chạy +
   nội dung `client-status.json`; UI hỏi mỗi 2 giây (`hooks/useClientSession.ts`), Unity báo `FAILED` thì hiện theo `messageCode`.
