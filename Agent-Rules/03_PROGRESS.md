@@ -44,6 +44,17 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-21 · LCH-DEV · Chưa có bản phát hành mà máy đã có bản mô phỏng thì vẫn vào được
+
+**Đã làm** (nhánh `feature/LCH-DEV-chay-ban-tren-may`; Duy 21/11: Launcher trỏ VPS báo "Chưa có bản phát hành", không mở được bản Unity vừa build chép vào máy)
+
+- `useClientUpdate.offeredStage` (và bản xem trước `useUpdatePreview`): Backend chưa phát hành bản Simulation Client nào (`/client/version` NOT_FOUND) nhưng `client_installed` thấy bản trên máy → trạng thái `up-to-date`, nút chính là "Vào mô phỏng" (mở Unity bằng vé như thường). Chưa có bản trên máy thì vẫn "Chưa có bản phát hành". Có bản phát hành thì giữ nguyên luồng so phiên bản / cập nhật.
+
+**Cách test**: `npm run tauri:build` với `VITE_API_URL=https://agvs-api.hisoft.vn/api/v1` → mở `src-tauri/target/release/agvs-launcher.exe`, đăng nhập (VPS chưa có bản phát hành, máy có `%LOCALAPPDATA%\AGVS\Client\1.0.0\AGVS-Simulator`): nút "Vào mô phỏng" bấm được, Unity mở.
+**Đã kiểm**: `npm run typecheck`, `npm run lint` sạch; build release.
+**Chưa kiểm**: bấm "Vào mô phỏng" mở Unity thật (Duy tự thử).
+**Ảnh hưởng Agent-Rules**: 03.
+
 ### 2026-11-17 · L-UI-10 · Logo riêng của Launcher, nút X hỏi thu nhỏ hay thoát
 
 **Đã làm**: Logo Launcher mới (ảnh Duy gửi): tách nền trắng theo khung bo góc (bán kính ≈ 20 % cạnh, mép khử răng cưa), phóng

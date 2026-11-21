@@ -15,7 +15,9 @@ interface Progress {
 }
 
 function offeredStage(overview: HomeOverview, installed: string | null): UpdateStage {
-  if (overview.publishedVersion === null || overview.release === null) return 'no-release';
+  // Máy chủ chưa phát hành bản nào nhưng máy đã có bản mô phỏng (cài tay / chép từ bản build) → cho vào bằng bản trên máy
+  if (overview.publishedVersion === null || overview.release === null)
+    return installed === null ? 'no-release' : 'up-to-date';
   if (installed === null) return 'not-installed';
   if (installed === overview.publishedVersion) return 'up-to-date';
   return overview.releaseMandatory ? 'mandatory' : 'optional';
