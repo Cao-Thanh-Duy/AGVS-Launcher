@@ -7,6 +7,7 @@ import {
   Layers,
   LoaderCircle,
   RotateCcw,
+  Trash2,
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react';
@@ -20,7 +21,13 @@ import { formatBytes } from '@/shared/lib/format';
 import { inTauri } from '@/shared/lib/tauri';
 import { cn } from '@/shared/lib/utils';
 
-import { openInstallDir, pickInstallDir, useChangeInstallDir, useInstallDir } from '../api/settingsApi';
+import {
+  openInstallDir,
+  pickInstallDir,
+  useChangeInstallDir,
+  useInstallDir,
+  useUninstallClient,
+} from '../api/settingsApi';
 import type { InstallDirInfo } from '../types';
 
 // Bản cài ~1,2 GB + gói tải về khi cập nhật: dưới mức này thì cảnh báo ổ sắp đầy
@@ -32,11 +39,11 @@ interface Pending {
   display: string;
 }
 
-function messageOf(failure: unknown) {
-  return toApiError(failure)?.message ?? 'Không đổi được thư mục cài. Hãy thử lại.';
+function messageOf(failure: unknown, fallback = 'Không đổi được thư mục cài. Hãy thử lại.') {
+  return toApiError(failure)?.message ?? fallback;
 }
 
-/** Thẻ Cài đặt ▸ Thư mục cài bản mô phỏng: xem đường dẫn, dung lượng, mở Explorer, đổi / về mặc định (LCH-04). */
+/** Thẻ Cài đặt ▸ Thư mục cài bản mô phỏng: xem đường dẫn, dung lượng, mở Explorer, đổi / về mặc định (LCH-04), gỡ (LCH-06). */
 export function InstallDirCard() {
   const { data, isPending, isError, refetch } = useInstallDir();
 
@@ -85,15 +92,23 @@ export function InstallDirCard() {
 
 function InstallDirBody({ info }: { info: InstallDirInfo }) {
   const change = useChangeInstallDir();
+  const uninstall = useUninstallClient();
   const [pending, setPending] = useState<Pending | null>(null);
+  const [askUninstall, setAskUninstall] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-  const busy = change.isPending;
+  const [done, setDone] = useState<string | null>(null);
+  const busy = change.isPending || uninstall.isPending;
   const lowSpace = info.freeBytes !== null && info.freeBytes < LOW_SPACE_BYTES;
 
-  const choose = () => {
+  const reset = () => {
     setError(null);
-    setDone(false);
+    setDone(null);
+    setPending(null);
+    setAskUninstall(false);
+  };
+
+  const choose = () => {
+    reset();
     pickInstallDir()
       .then((path) => {
         if (path) setPending({ path, display: path });
@@ -107,9 +122,21 @@ function InstallDirBody({ info }: { info: InstallDirInfo }) {
     change.mutate(pending.path, {
       onSuccess: () => {
         setPending(null);
-        setDone(true);
+        setDone('Đã đổi thư mục cài.');
       },
       onError: (failure) => setError(messageOf(failure)),
+    });
+  };
+
+  const confirmUninstall = () => {
+    const freed = formatBytes(info.usedBytes);
+    setError(null);
+    uninstall.mutate(undefined, {
+      onSuccess: () => {
+        setAskUninstall(false);
+        setDone(`Đã gỡ bản mô phỏng, giải phóng ${freed}. Muốn tập lại thì vào Trang chủ bấm Tải.`);
+      },
+      onError: (failure) => setError(messageOf(failure, 'Không gỡ được bản mô phỏng. Hãy thử lại.')),
     });
   };
 
@@ -122,7 +149,7 @@ function InstallDirBody({ info }: { info: InstallDirInfo }) {
 
       <dl className="grid grid-cols-3 gap-2">
         <Stat icon={Layers} label="Bản đang cài">
-          <span className="font-mono">{info.installedVersion ?? 'Chưa cài'}</span>
+          {info.installedVersion ? <span className="font-mono">{info.installedVersion}</span> : 'Chưa cài'}
         </Stat>
         <Stat icon={FolderOpen} label="Dung lượng">
           {formatBytes(info.usedBytes)}
@@ -168,6 +195,43 @@ function InstallDirBody({ info }: { info: InstallDirInfo }) {
         </div>
       )}
 
+      {askUninstall && info.installedVersion && (
+        <div
+          role="group"
+          aria-label="Xác nhận gỡ bản mô phỏng"
+          className="flex animate-in flex-col gap-3 rounded-2xl bg-destructive-soft p-4 duration-300 fade-in-0 slide-in-from-top-2"
+        >
+          <p className="text-sm leading-relaxed font-semibold text-destructive">
+            Gỡ bản mô phỏng <span className="font-mono">{info.installedVersion}</span> và giải phóng{' '}
+            {formatBytes(info.usedBytes)}?
+          </p>
+          <p className="text-xs text-destructive/80">
+            Không hoàn tác được. Muốn tập lại thì vào Trang chủ bấm Tải. Đăng nhập đã ghi nhớ và kết quả chưa
+            gửi không bị xóa.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              onClick={confirmUninstall}
+              disabled={busy}
+              className="bg-destructive text-primary-foreground shadow-none hover:bg-destructive/90"
+            >
+              {uninstall.isPending ? (
+                <>
+                  <LoaderCircle className="animate-spin" />
+                  Đang gỡ…
+                </>
+              ) : (
+                'Gỡ bản mô phỏng'
+              )}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setAskUninstall(false)} disabled={busy}>
+              Hủy
+            </Button>
+          </div>
+        </div>
+      )}
+
       {error && (
         <p
           role="alert"
@@ -180,7 +244,7 @@ function InstallDirBody({ info }: { info: InstallDirInfo }) {
       {done && !error && (
         <p role="status" className="flex items-center gap-2 pl-1 text-sm text-ok">
           <CircleCheck className="size-4 shrink-0" />
-          Đã đổi thư mục cài.
+          {done}
         </p>
       )}
 
@@ -202,8 +266,7 @@ function InstallDirBody({ info }: { info: InstallDirInfo }) {
             variant="ghost"
             disabled={busy}
             onClick={() => {
-              setError(null);
-              setDone(false);
+              reset();
               setPending({ path: null, display: info.defaultPath });
             }}
           >
@@ -212,7 +275,21 @@ function InstallDirBody({ info }: { info: InstallDirInfo }) {
           </Button>
         )}
         {!inTauri && (
-          <span className="text-xs text-muted-foreground">Đổi / mở thư mục chỉ có trên app desktop.</span>
+          <span className="text-xs text-muted-foreground">Đổi / mở / gỡ chỉ có trên app desktop.</span>
+        )}
+        {info.installedVersion && (
+          <Button
+            variant="ghost"
+            disabled={busy || !inTauri}
+            onClick={() => {
+              reset();
+              setAskUninstall(true);
+            }}
+            className="ml-auto text-destructive hover:bg-destructive-soft hover:text-destructive"
+          >
+            <Trash2 />
+            Gỡ bản mô phỏng
+          </Button>
         )}
       </div>
     </>

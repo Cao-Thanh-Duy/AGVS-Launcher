@@ -69,6 +69,8 @@ fn tooltip(running: bool, status: Option<&serde_json::Value>) -> String {
     }
 }
 
+pub use commands::install_dir::remove_client_cli;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -164,6 +166,7 @@ pub fn run() {
             install_dir::client_open_install_dir,
             install_dir::client_pick_install_dir,
             install_dir::client_set_install_dir,
+            install_dir::client_uninstall,
             app_quit,
             app_hide,
         ])
