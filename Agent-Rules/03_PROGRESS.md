@@ -45,6 +45,21 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-23 · LCH-07 · Mở Launcher từ Web Portal (Chạy thử)
+
+**Đã làm** (nhánh `feature/LCH-07-mo-tu-web`; Duy 23/11: dưới nút Nộp duyệt ở Web thêm nút Chạy thử mở Launcher)
+
+- `tauri-plugin-deep-link` + `tauri-plugin-single-instance` (tính năng deep-link): scheme `agvs-launcher://` đăng ký khi cài,
+  Launcher chỉ một tiến trình. `src-tauri/src/deep_link.rs`: nhận `agvs-launcher://test-run?exercise=<uuid>`, đưa cửa sổ lên, gửi
+  `test-run-requested`, giữ yêu cầu chờ cho lần mở mới (`deep_link_take`).
+- `app/TestRunNotice`: hộp hướng dẫn "Chạy thử bài từ Web Portal" (đăng nhập, Vào mô phỏng, mục Chạy thử).
+
+**Quyết định**: chưa tự mở Unity / tự chọn bài: Unity đọc `--exercise` nhưng chưa dùng, và mở mô phỏng vẫn cần người dùng đăng nhập +
+bấm Vào mô phỏng. Phía Web (AGVS-Web `feature/WEB-PORTAL-V2-chinh-sua`) nhắc tải Launcher vì trình duyệt không báo đường dẫn có mở được app.
+**Kiểm tra**: `cargo clippy --all-targets` sạch, `npm run lint`, `npm run typecheck` sạch.
+**Chưa kiểm**: bấm nút trên Web với Launcher đã cài (cần bản cài mới để NSIS đăng ký scheme), mở khi Launcher đang chạy / chưa chạy.
+**Ảnh hưởng Agent-Rules**: 01 §2 (thư viện), §7 (mở từ Web); 03.
+
 ### 2026-11-21 · LCH-06 · Gỡ bản mô phỏng
 
 **Đã làm** (nhánh `feature/LCH-06-go-ban-mo-phong`; Duy 21/11: Launcher chưa cho gỡ bản mô phỏng)

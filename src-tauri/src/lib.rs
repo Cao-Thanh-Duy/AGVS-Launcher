@@ -1,6 +1,7 @@
 //! Lõi Rust của AGVS Launcher.
 
 mod commands;
+mod deep_link;
 #[cfg(debug_assertions)]
 mod dev_bridge;
 use std::time::Duration;
@@ -26,7 +27,7 @@ fn app_hide(app: AppHandle) {
     }
 }
 
-fn show_main(app: &AppHandle) {
+pub(crate) fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();
@@ -74,6 +75,11 @@ pub use commands::install_dir::remove_client_cli;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Phải đăng ký đầu tiên: mở lần hai (vd. bấm Chạy thử trên Web khi Launcher đang mở) thì đưa cửa sổ đang có lên
+        // trước; tính năng deep-link chuyển đường dẫn agvs-launcher:// sang on_open_url của tiến trình đang chạy (LCH-07)
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| show_main(app)))
+        .plugin(tauri_plugin_deep_link::init())
+        .manage(deep_link::PendingTestRun::default())
         .manage(auth::AuthState::new(env!("AGVS_API_URL")).expect("VITE_API_URL không hợp lệ"))
         .manage(client::ClientState::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -83,6 +89,19 @@ pub fn run() {
             // bản dev: Unity Editor bấm Play ở Bootstrap xin vé qua Launcher đang đăng nhập (dev_bridge.rs)
             #[cfg(debug_assertions)]
             dev_bridge::start(app.handle().clone());
+
+            // LCH-07: mở từ Web Portal. Bản cài đã đăng ký scheme qua NSIS; bản dev tự đăng ký cho người dùng hiện tại.
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                #[cfg(all(debug_assertions, windows))]
+                let _ = app.deep_link().register_all();
+                let handle = app.handle().clone();
+                app.deep_link()
+                    .on_open_url(move |event| deep_link::handle_urls(&handle, event.urls()));
+                if let Ok(Some(urls)) = app.deep_link().get_current() {
+                    deep_link::handle_urls(app.handle(), urls);
+                }
+            }
             let open = MenuItem::with_id(app, "open", "Mở AGVS Launcher", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;
@@ -169,6 +188,7 @@ pub fn run() {
             install_dir::client_uninstall,
             app_quit,
             app_hide,
+            deep_link::deep_link_take,
         ])
         .run(tauri::generate_context!())
         .expect("Không khởi động được AGVS Launcher");
