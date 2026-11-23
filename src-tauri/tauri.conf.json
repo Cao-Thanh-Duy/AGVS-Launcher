@@ -48,6 +48,11 @@
     }
   },
   "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["agvs-launcher"]
+      }
+    },
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEyMDQ1RTQyNTc5RTU3ODUKUldTRlY1NVhRbDRFb2k4Y3AwUjRhbGkraTE4bGNVWjM2aDFQbzNpV0dIY2JFeEZPSHhacDQ0aU4K",
       "endpoints": ["https://agvs-api.hisoft.vn/api/v1/launcher/update"],

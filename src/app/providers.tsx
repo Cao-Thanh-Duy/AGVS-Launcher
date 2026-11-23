@@ -6,6 +6,7 @@ import { AuthProvider } from '@/features/auth';
 import { LauncherUpdateGate } from '@/features/launcher-update';
 
 import { QuitGuard } from './QuitGuard';
+import { TestRunNotice } from './TestRunNotice';
 
 export function AppProviders({ children }: { children: ReactNode }) {
   // useState để QueryClient không bị tạo lại khi HMR/re-render
@@ -20,6 +21,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
         </LauncherUpdateGate>
         {/* ngoài cổng cập nhật: nút X phải hỏi được cả lúc đang kiểm tra / cài bản Launcher mới */}
         <QuitGuard />
+        <TestRunNotice />
       </TooltipProvider>
     </QueryClientProvider>
   );
