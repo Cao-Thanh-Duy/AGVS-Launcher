@@ -178,8 +178,8 @@ components, shared ──╳──▶ features
   `tauri.conf.json` `plugins.deep-link.desktop.schemes` → bộ cài NSIS đăng ký scheme; bản dev tự đăng ký (`register_all`, chỉ
   `debug_assertions`). `single-instance` đăng ký đầu tiên: Launcher đang mở thì đưa cửa sổ lên và chuyển đường dẫn sang
   `deep_link::handle_urls`, không mở tiến trình thứ hai. Rust gửi `test-run-requested` + giữ yêu cầu trong `PendingTestRun`
-  (mở mới bằng đường dẫn, UI chưa kịp nghe) → `app/TestRunNotice` lấy bằng `deep_link_take` và hướng dẫn vào mục Chạy thử.
-  Chỉ nhận `exercise` dạng uuid. Unity chưa dùng `--exercise`, nên Launcher chưa tự mở bài.
+  (mở mới bằng đường dẫn, UI chưa kịp nghe) → `app/TestRunNotice` lấy bằng `deep_link_take`; nút **Mở trong mô phỏng** gọi `client_launch` kèm `exerciseId` (LCH-08).
+  Chỉ nhận `exercise` dạng uuid. Unity nhận `--exercise=<id phiên bản>` thì lần đầu vào Main Menu mở thẳng chi tiết bài đó (bài nháp → Chạy thử).
 - **Gỡ bản mô phỏng (LCH-06)**: `client_uninstall` (Cài đặt ▸ Gỡ bản mô phỏng) và `agvs-launcher.exe --remove-client` (bộ gỡ
   Launcher gọi qua hook NSIS `src-tauri/windows/hooks.nsh`, hỏi trước khi xóa, bỏ qua khi tự cập nhật `/UPDATE` hoặc gỡ im lặng)
   dùng chung `install_dir::remove_client_files`: chỉ xóa thư mục phiên bản ghi trong `installed.json`, `installed.json`, `downloads`,
