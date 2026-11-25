@@ -45,6 +45,19 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-25 · LCH-08 · Chạy thử từ Web mở thẳng bài nháp trong mô phỏng
+
+**Đã làm** (nhánh `feature/LCH-08-chay-thu-mo-thang-bai`; Duy 25/11, test luồng Web → Launcher → Unity): hộp "Chạy thử bài từ Web
+Portal" (`app/TestRunNotice`) có nút **Mở trong mô phỏng** gọi `client_launch` kèm `exerciseId` của deep link → Unity chạy với
+`--exercise=<id phiên bản>`. Unity (nhánh `/main/develop/FIX-test-run-s06-giai-doan`) lần đầu vào Main Menu mở thẳng chi tiết bài
+nháp đó. Lỗi báo theo mã: chưa đăng nhập (`AUTH_REQUIRED`), mô phỏng đang mở (`CLIENT_ALREADY_RUNNING` → vào Bài nháp bấm Tải lại),
+chưa cài bản mô phỏng (`CLIENT_NOT_INSTALLED`).
+**Quyết định**: vẫn hỏi trước khi mở (không tự mở Unity khi trình duyệt gọi đường dẫn) — người dùng có thể chưa đăng nhập hoặc đang
+tập dở. Unity đang chạy thì không mở lại (BR-03 một phiên).
+**Kiểm tra**: `npm run lint`, `npm run typecheck` sạch.
+**Chưa kiểm**: bấm trên app desktop thật với Unity build có thay đổi mới (cần build Unity từ nhánh trên).
+**Ảnh hưởng Agent-Rules**: 01 §7 (mở từ Web); 03.
+
 ### 2026-11-23 · LCH-07 · Mở Launcher từ Web Portal (Chạy thử)
 
 **Đã làm** (nhánh `feature/LCH-07-mo-tu-web`; Duy 23/11: dưới nút Nộp duyệt ở Web thêm nút Chạy thử mở Launcher)
