@@ -1,6 +1,6 @@
 [package]
 name = "agvs-launcher"
-version = "0.1.0"
+version = "0.2.0"
 description = "AGVS Launcher — đăng nhập, cập nhật và mở bản mô phỏng AGVS"
 authors = ["AGVS Team"]
 edition = "2021"
