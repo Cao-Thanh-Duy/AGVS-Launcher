@@ -170,7 +170,7 @@ function LaunchButton({
     clientStage === 'launching'
       ? 'Đang mở mô phỏng…'
       : clientStage === 'running'
-        ? 'Mô phỏng đang chạy'
+        ? 'Mô phỏng đang chạy · Mở'
         : 'Vào mô phỏng';
   return (
     <button

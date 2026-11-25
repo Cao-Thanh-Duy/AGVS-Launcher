@@ -98,6 +98,11 @@ function useDesktopSession(): ClientSession {
 
   const launch = (exerciseId?: string) => {
     setError(null);
+    if (running) {
+      // đã chạy: chỉ đưa cửa sổ mô phỏng lên, không mở phiên thứ hai (BR-03)
+      void invokeDesktop<boolean>('client_focus').catch(() => undefined);
+      return;
+    }
     setLaunchingSince(Date.now());
     invokeDesktop<number>('client_launch', { request: { exerciseId: exerciseId ?? null } }).catch(
       (failure: unknown) => {

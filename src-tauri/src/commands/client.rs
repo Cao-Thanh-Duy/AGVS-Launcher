@@ -21,7 +21,7 @@ use tokio::{io::AsyncWriteExt, sync::Mutex};
 use super::{
     auth::AuthError,
     auth::AuthState,
-    install_dir::{agvs_dir, client_dir},
+    install_dir::{agvs_dir, client_dir, free_space},
     simulator,
 };
 
@@ -30,6 +30,10 @@ const MANIFEST: &str = "installed.json";
 const STATUS_FILE: &str = "client-status.json";
 const PROGRESS_EVENT: &str = "client-install-progress";
 const PROGRESS_EVERY: Duration = Duration::from_millis(200);
+/// Số lần tự tải tiếp khi đứt mạng trong một lượt bấm (lần sau bấm Thử lại vẫn tải nốt từ file dở).
+const DOWNLOAD_ATTEMPTS: u32 = 4;
+/// Chỗ trống dự phòng ngoài gói + phần giải nén (manifest, thư mục tạm).
+const DISK_MARGIN: u64 = 200 * 1024 * 1024;
 
 fn io_error(code: &'static str, message: &'static str) -> impl FnOnce(io::Error) -> AuthError {
     move |_| AuthError::new(code, message)
@@ -151,14 +155,39 @@ pub async fn client_install(
     tokio::fs::create_dir_all(&downloads)
         .await
         .map_err(io_error("CLIENT_IO", "Không tạo được thư mục tải về."))?;
-    let part = downloads.join(format!("{}.zip.part", request.version));
+    // Tên file dở gắn với cả mã SHA: cùng số phiên bản mà gói khác (đăng lại) thì không nối nhầm vào phần cũ
+    let part = downloads.join(format!("{}-{}.zip.part", request.version, &expected[..12]));
+    remove_stale_parts(&downloads, &part);
 
-    let result = download(&app, &state, url, &part, request.size_bytes).await;
-    let digest = match result {
-        Ok(digest) => digest,
-        Err(error) => {
-            let _ = tokio::fs::remove_file(&part).await;
-            return Err(error);
+    // MSG-22: kiểm chỗ trống trước khi tải — phần còn phải tải + chỗ giải nén (ít nhất bằng cỡ gói) + dự phòng
+    let have = tokio::fs::metadata(&part)
+        .await
+        .map(|m| m.len())
+        .unwrap_or(0);
+    let remaining = request.size_bytes.saturating_sub(have);
+    ensure_free_space(&root, remaining + request.size_bytes + DISK_MARGIN)?;
+
+    // Đứt mạng thì tự tải tiếp từ chỗ dừng (Range) vài lần; vẫn lỗi thì giữ phần đã tải để lần bấm Thử lại tải nốt (MSG-05)
+    let mut attempt = 0;
+    let digest = loop {
+        match download(&app, &state, url.clone(), &part, request.size_bytes).await {
+            Ok(digest) => break digest,
+            Err(DownloadError::Network(error)) => {
+                attempt += 1;
+                if attempt >= DOWNLOAD_ATTEMPTS {
+                    return Err(error);
+                }
+                tokio::time::sleep(Duration::from_secs(2 * u64::from(attempt))).await;
+                if state.cancel.load(Ordering::SeqCst) {
+                    let _ = tokio::fs::remove_file(&part).await;
+                    return Err(AuthError::new("CLIENT_DOWNLOAD_CANCELLED", "Đã hủy tải."));
+                }
+            }
+            Err(DownloadError::Fatal(error)) => {
+                let _ = tokio::fs::remove_file(&part).await;
+                return Err(error);
+            }
+            Err(DownloadError::Keep(error)) => return Err(error),
         }
     };
 
@@ -194,62 +223,181 @@ pub async fn client_install(
     })
     .await
     .map_err(|_| AuthError::new("CLIENT_INSTALL_FAILED", "Cài đặt bị gián đoạn."))??;
+    crate::notify_if_away(
+        &app,
+        "AGVS · Đã cài xong bản mô phỏng",
+        &format!(
+            "Bản {} đã sẵn sàng. Mở Launcher và bấm Vào mô phỏng.",
+            request.version
+        ),
+    );
     Ok(installed)
 }
 
-/// Hủy lượt tải đang chạy (file dở dang bị xóa).
+/// Hủy lượt tải đang chạy (người dùng hủy thì xóa file dở; đứt mạng thì giữ để tải tiếp).
 #[tauri::command]
 pub fn client_cancel_install(state: State<'_, ClientState>) {
     state.cancel.store(true, Ordering::SeqCst);
 }
 
+/// Xóa các file tải dở khác (bản cũ, gói đã đăng lại) để không chiếm ổ đĩa.
+fn remove_stale_parts(downloads: &Path, keep: &Path) {
+    if let Ok(entries) = fs::read_dir(downloads) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path != keep && path.extension().is_some_and(|ext| ext == "part") {
+                let _ = fs::remove_file(path);
+            }
+        }
+    }
+}
+
+fn gigabytes(bytes: u64) -> String {
+    format!("{:.1}", bytes as f64 / 1_073_741_824.0).replace('.', ",")
+}
+
+/// MSG-22: báo trước khi tải / giải nén nếu ổ chứa thư mục cài không đủ chỗ (đo không được thì cho chạy tiếp).
+fn ensure_free_space(dir: &Path, needed: u64) -> Result<(), AuthError> {
+    match free_space(dir) {
+        Some(free) if free < needed => Err(AuthError::new(
+            "CLIENT_DISK_FULL",
+            &format!(
+                "Ổ đĩa không đủ chỗ: cần khoảng {} GB, còn {} GB. Giải phóng ổ đĩa hoặc đổi thư mục cài ở Cài đặt rồi thử lại. (MSG-22)",
+                gigabytes(needed),
+                gigabytes(free)
+            ),
+        )),
+        _ => Ok(()),
+    }
+}
+
+enum DownloadError {
+    /// Mạng chập chờn: giữ phần đã tải, thử tải tiếp.
+    Network(AuthError),
+    /// Không tải tiếp được (hủy, gói sai cỡ, máy chủ từ chối): xóa phần đã tải.
+    Fatal(AuthError),
+    /// Lỗi ghi đĩa: giữ phần đã tải (giải phóng ổ rồi Thử lại sẽ tải nốt), không tự thử lại.
+    Keep(AuthError),
+}
+
+/// Đọc lại phần đã tải để tiếp tục tính SHA-256 từ đầu gói.
+async fn hash_existing(part: &Path, hasher: &mut Sha256) -> io::Result<u64> {
+    use tokio::io::AsyncReadExt;
+    let mut file = tokio::fs::File::open(part).await?;
+    let mut buffer = vec![0u8; 1 << 20];
+    let mut total = 0u64;
+    loop {
+        let read = file.read(&mut buffer).await?;
+        if read == 0 {
+            return Ok(total);
+        }
+        hasher.update(&buffer[..read]);
+        total += read as u64;
+    }
+}
+
+fn interrupted() -> DownloadError {
+    DownloadError::Network(AuthError::new(
+        "CLIENT_DOWNLOAD_FAILED",
+        "Tải xuống bị gián đoạn. Bấm Thử lại để tải tiếp từ chỗ dừng. (MSG-05)",
+    ))
+}
+
+fn disk_error(_: io::Error) -> DownloadError {
+    DownloadError::Keep(AuthError::new(
+        "CLIENT_IO",
+        "Không ghi được gói tải về (ổ đĩa đầy?). Giải phóng ổ đĩa rồi bấm Thử lại. (MSG-22)",
+    ))
+}
+
+fn fatal(message: &str) -> DownloadError {
+    DownloadError::Fatal(AuthError::new("CLIENT_DOWNLOAD_FAILED", message))
+}
+
+/// Tải gói vào `part`, tải tiếp bằng Range nếu đã có phần trước đó (Backend `/downloads` hỗ trợ 206).
 async fn download(
     app: &AppHandle,
     state: &ClientState,
     url: Url,
     part: &Path,
     expected_size: u64,
-) -> Result<String, AuthError> {
+) -> Result<String, DownloadError> {
     let http = Client::builder()
         .connect_timeout(Duration::from_secs(10))
         .read_timeout(Duration::from_secs(30))
         .build()
-        .map_err(|_| {
-            AuthError::new("CLIENT_DOWNLOAD_FAILED", "Không khởi tạo được kết nối tải.")
-        })?;
-    let offline = |_| {
-        AuthError::new(
-            "CLIENT_DOWNLOAD_FAILED",
-            "Tải xuống bị gián đoạn. Hãy thử lại.",
-        )
-    };
-    let response = http.get(url).send().await.map_err(offline)?;
-    if !response.status().is_success() {
-        return Err(AuthError::new(
-            "CLIENT_DOWNLOAD_FAILED",
-            "Máy chủ không trả gói cập nhật.",
-        ));
-    }
-    let total = response.content_length().unwrap_or(expected_size).max(1);
-    let mut file = tokio::fs::File::create(part)
-        .await
-        .map_err(io_error("CLIENT_IO", "Không ghi được gói tải về."))?;
+        .map_err(|_| fatal("Không khởi tạo được kết nối tải."))?;
+
+    // Phần đã tải từ lần trước: lớn hơn cỡ gói là hỏng → tải lại từ đầu
     let mut hasher = Sha256::new();
-    let mut downloaded = 0u64;
+    let mut offset = tokio::fs::metadata(part)
+        .await
+        .map(|m| m.len())
+        .unwrap_or(0);
+    if expected_size > 0 && offset > expected_size {
+        let _ = tokio::fs::remove_file(part).await;
+        offset = 0;
+    }
+    if offset > 0 {
+        offset = hash_existing(part, &mut hasher).await.map_err(disk_error)?;
+        if expected_size > 0 && offset == expected_size {
+            return Ok(hex::encode(hasher.finalize()));
+        }
+    }
+
+    let mut get = http.get(url);
+    if offset > 0 {
+        get = get.header(reqwest::header::RANGE, format!("bytes={offset}-"));
+    }
+    let response = get.send().await.map_err(|_| interrupted())?;
+    let status = response.status();
+    if status == reqwest::StatusCode::RANGE_NOT_SATISFIABLE {
+        return Err(fatal("Gói trên máy chủ đã thay đổi. Hãy thử lại."));
+    }
+    if status.is_server_error() {
+        return Err(interrupted());
+    }
+    if !status.is_success() {
+        return Err(fatal("Máy chủ không trả gói cập nhật."));
+    }
+    let resumed = offset > 0 && status == reqwest::StatusCode::PARTIAL_CONTENT;
+    if !resumed {
+        // Máy chủ trả cả gói (không nhận Range): bắt đầu lại từ đầu
+        offset = 0;
+        hasher = Sha256::new();
+    }
+    let total = if expected_size > 0 {
+        expected_size
+    } else {
+        offset + response.content_length().unwrap_or(0)
+    }
+    .max(1);
+    let mut file = tokio::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .append(resumed)
+        .truncate(!resumed)
+        .open(part)
+        .await
+        .map_err(disk_error)?;
+    let mut downloaded = offset;
     let started = Instant::now();
     let mut last = Instant::now() - PROGRESS_EVERY;
     let mut stream = response.bytes_stream();
     while let Some(chunk) = stream.next().await {
         if state.cancel.load(Ordering::SeqCst) {
-            return Err(AuthError::new("CLIENT_DOWNLOAD_CANCELLED", "Đã hủy tải."));
+            return Err(DownloadError::Fatal(AuthError::new(
+                "CLIENT_DOWNLOAD_CANCELLED",
+                "Đã hủy tải.",
+            )));
         }
-        let chunk = chunk.map_err(offline)?;
+        let chunk = chunk.map_err(|_| interrupted())?;
         hasher.update(&chunk);
-        file.write_all(&chunk).await.map_err(io_error(
-            "CLIENT_IO",
-            "Không ghi được gói tải về (ổ đĩa đầy?).",
-        ))?;
+        file.write_all(&chunk).await.map_err(disk_error)?;
         downloaded += chunk.len() as u64;
+        if expected_size > 0 && downloaded > expected_size {
+            return Err(fatal("Gói tải về lớn hơn bản phát hành. Hãy thử lại."));
+        }
         if last.elapsed() >= PROGRESS_EVERY {
             last = Instant::now();
             let secs = started.elapsed().as_secs_f64().max(0.001);
@@ -259,19 +407,15 @@ async fn download(
                     stage: "downloading",
                     downloaded,
                     total,
-                    bytes_per_second: (downloaded as f64 / secs) as u64,
+                    bytes_per_second: ((downloaded - offset) as f64 / secs) as u64,
                 },
             );
         }
     }
-    file.flush()
-        .await
-        .map_err(io_error("CLIENT_IO", "Không ghi được gói tải về."))?;
+    file.flush().await.map_err(disk_error)?;
     if expected_size > 0 && downloaded != expected_size {
-        return Err(AuthError::new(
-            "CLIENT_DOWNLOAD_FAILED",
-            "Gói tải về thiếu dữ liệu. Hãy thử lại.",
-        ));
+        // dòng tải đóng sớm: giữ phần đã có để tải nốt
+        return Err(interrupted());
     }
     Ok(hex::encode(hasher.finalize()))
 }
@@ -291,6 +435,11 @@ fn install_zip(
     let file = fs::File::open(part).map_err(|_| fail("Không mở được gói tải về."))?;
     let mut archive =
         zip::ZipArchive::new(file).map_err(|_| fail("Gói tải về không phải file zip hợp lệ."))?;
+    // MSG-22: đủ chỗ cho toàn bộ file giải nén (bản cũ chỉ xóa sau khi bản mới vào chỗ)
+    let unpacked: u64 = (0..archive.len())
+        .filter_map(|i| archive.by_index_raw(i).ok().map(|e| e.size()))
+        .sum();
+    ensure_free_space(root, unpacked + DISK_MARGIN / 4)?;
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i).map_err(|_| fail("Gói zip bị hỏng."))?;
         // enclosed_name chặn đường dẫn thoát ra ngoài thư mục cài (zip slip)
@@ -378,14 +527,18 @@ pub async fn client_launch(
 ) -> Result<u32, AuthError> {
     let (_, exe) = read_manifest()
         .ok_or_else(|| AuthError::new("CLIENT_NOT_INSTALLED", "Chưa cài bản mô phỏng."))?;
-    if !simulator::running_processes()
-        .unwrap_or_default()
-        .is_empty()
-    {
-        return Err(AuthError::new(
-            "CLIENT_ALREADY_RUNNING",
-            "Mô phỏng đang chạy. Mỗi lần chỉ mở một phiên.",
-        ));
+    // SRS 3.8.2: mô phỏng đang chạy thì đưa cửa sổ của nó lên, không mở phiên thứ hai (BR-03).
+    // Mở từ Web kèm bài nháp thì vẫn báo lỗi để hộp Chạy thử nhắc vào Bài nháp bấm Tải lại.
+    let running = simulator::running_processes().unwrap_or_default();
+    if let Some(&pid) = running.first() {
+        simulator::focus(&running);
+        if request.exercise_id.is_some() {
+            return Err(AuthError::new(
+                "CLIENT_ALREADY_RUNNING",
+                "Mô phỏng đang chạy. Mỗi lần chỉ mở một phiên.",
+            ));
+        }
+        return Ok(pid);
     }
     let ticket = auth.launch_ticket().await?;
     // Xóa trạng thái của lần chạy trước để không đọc nhầm CLOSED cũ
@@ -434,6 +587,13 @@ pub fn client_status() -> ClientStatusView {
         .and_then(|dir| fs::read_to_string(dir.join(STATUS_FILE)).ok())
         .and_then(|text| serde_json::from_str(&text).ok());
     ClientStatusView { running, status }
+}
+
+/// Đưa cửa sổ mô phỏng đang chạy lên trước (nút "Mô phỏng đang chạy" ở Trang chủ). false nếu không thấy cửa sổ.
+#[tauri::command]
+pub fn client_focus() -> bool {
+    let running = simulator::running_processes().unwrap_or_default();
+    !running.is_empty() && simulator::focus(&running)
 }
 
 /// Unity có đang chạy không (dùng cho nút X và khay).

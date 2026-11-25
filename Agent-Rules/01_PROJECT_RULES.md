@@ -25,14 +25,14 @@ BR-01–03, BR-05, BR-42–45; hợp đồng API chuẩn: **`AGVS-Backend/docs/a
 Launcher là **cửa vào Simulation Client** cho **Trainee, Instructor, Training Manager** (CLIENT_ACCESS); Admin dùng
 Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 
-| Việc (theo SRS v7.0)                                                        | Trạng thái                                                       |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| L-01 Đăng nhập: 3 vai trò, ô Ghi nhớ, lỗi theo mã, bắt đổi mật khẩu         | UI cũ (chỉ Trainee) → sửa ở L-UI-01                              |
-| L-02 Trang chủ: người dùng + vai trò, phiên bản, cập nhật, Launch, bài giao | UI cũ (dashboard giả) → làm lại L-UI-02                          |
-| P-01 Hồ sơ + đổi mật khẩu (kể cả bắt buộc lần đầu)                          | Đã nối API trong LCH-01                                          |
-| Kiểm tra / tải bản mô phỏng, đối chiếu SHA-256, bản bắt buộc khoá Launch    | Xong (LCH-03): `commands/client.rs`, `hooks/useClientUpdate.ts`  |
-| Mở Unity bằng **vé dùng một lần**, Launcher **luôn mở** + trạng thái + khay | Xong (LCH-03): `client_launch`, `client_status`, khay ở `lib.rs` |
-| Bài được giao / Kết quả / Thư viện xe 360° trên thanh bên                   | **Không thuộc Launcher** (Unity S-04, S-07, S-03) → ẩn ở L-UI-06 |
+| Việc (theo SRS v7.0)                                                        | Trạng thái                                                               |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| L-01 Đăng nhập: 3 vai trò, ô Ghi nhớ, lỗi theo mã, bắt đổi mật khẩu         | UI cũ (chỉ Trainee) → sửa ở L-UI-01                                      |
+| L-02 Trang chủ: người dùng + vai trò, phiên bản, cập nhật, Launch, bài giao | UI cũ (dashboard giả) → làm lại L-UI-02                                  |
+| P-01 Hồ sơ + đổi mật khẩu (kể cả bắt buộc lần đầu)                          | Đã nối API trong LCH-01                                                  |
+| Kiểm tra / tải bản mô phỏng, đối chiếu SHA-256, bản bắt buộc khoá Launch    | Xong (LCH-03): `commands/client.rs`, `hooks/useClientUpdate.ts`          |
+| Mở Unity bằng **vé dùng một lần**, Launcher **luôn mở** + trạng thái + khay | Xong (LCH-03): `client_launch`, `client_status`, khay ở `lib.rs`         |
+| Bài được giao / Kết quả / Thư viện xe 360° trên thanh bên                   | **Không thuộc Launcher** (Unity S-04, S-07, S-03) → đã bỏ route (LCH-09) |
 
 ## 2. Công nghệ
 
@@ -51,6 +51,7 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 | Tự cập nhật   | `tauri-plugin-updater`, `tauri-plugin-process`                          | Launcher tự cập nhật từ gói ký (BR-45)                          |
 | Hộp thoại     | `tauri-plugin-dialog` (chỉ gọi từ Rust)                                 | Hộp chọn thư mục của Windows ở Cài đặt (LCH-04)                 |
 | Mở từ Web     | `tauri-plugin-deep-link`, `tauri-plugin-single-instance` (deep-link)    | Scheme `agvs-launcher://`, một tiến trình Launcher (LCH-07)     |
+| Thông báo     | `tauri-plugin-notification` (chỉ gọi từ Rust)                           | Cài xong bản mô phỏng, mô phỏng đóng vì lỗi (LCH-09)            |
 | Chất lượng    | ESLint 10 (flat), Prettier 3 + `prettier-plugin-tailwindcss`, husky     | pre-commit: lint-staged; pre-push: chặn `main` + lint/typecheck |
 
 Thêm thư viện mới: phải có lý do, ghi vào bảng trên + nhật ký PROGRESS. Thêm component shadcn: viết vào
@@ -94,7 +95,7 @@ src/
 │  ├─ types/               #   type riêng feature
 │  └─ index.ts             #   PUBLIC API — nơi khác chỉ import từ đây
 ├─ shared/
-│  ├─ components/          # component dùng ≥ 2 feature (ComingSoon, StatusPill)
+│  ├─ components/          # component dùng ≥ 2 feature (StatusPill)
 │  ├─ hooks/               # hook dùng chung (useServerStatus)
 │  ├─ constants/           # env.ts, routes.ts, media.ts
 │  ├─ icons/               # AgvsIcons.tsx — icon riêng AGVS
@@ -168,6 +169,10 @@ components, shared ──╳──▶ features
   `AGVS.exe` (ở gốc zip hoặc một thư mục con). `client_install` tải (HTTPS; bản debug cho phép loopback HTTP), tính SHA-256
   khi tải, sai mã → xóa gói; giải nén vào `<version>.staging` rồi đổi tên (chặn zip slip), xóa bản cũ. Tiến độ gửi qua sự
   kiện `client-install-progress`; `client_cancel_install` hủy. Không cài khi Unity đang chạy.
+  **Tải tiếp + dung lượng (LCH-09)**: file dở `downloads/<version>-<12 ký tự SHA>.zip.part`; đứt mạng thì giữ file, tự tải tiếp bằng
+  `Range` tối đa 4 lần, hết lượt báo MSG-05 và lần bấm Thử lại tải nốt (Backend `/downloads` trả 206). Người dùng hủy, sai SHA, gói
+  lớn hơn bản phát hành → xóa file dở. Trước khi tải kiểm chỗ trống (phần còn tải + cỡ gói + 200 MB), trước khi giải nén kiểm theo
+  tổng cỡ file trong zip → `CLIENT_DISK_FULL` (MSG-22, nêu số GB cần / còn).
 - **Thư mục cài (LCH-04)**: mặc định `%LOCALAPPDATA%\AGVS\Client`; Cài đặt đổi được → lưu `clientDir` trong
   `%LOCALAPPDATA%\AGVS\launcher-settings.json`; mọi command đọc thư mục qua `install_dir::client_dir()` (không tự ghép đường dẫn).
   `client_pick_install_dir` mở hộp chọn (`tauri-plugin-dialog` gọi từ Rust, không cấp quyền dialog cho WebView); thư mục có dữ
@@ -186,7 +191,9 @@ components, shared ──╳──▶ features
   `*.staging`; thư mục trống thì xóa luôn. Không đụng file khác trong thư mục, không đụng `%LOCALAPPDATA%\AGVS` (kết quả chưa gửi,
   phiên Unity) và Credential Manager. `installed.json` hỏng → báo lỗi, không xóa gì. `--remove-client` trả 0 / 1 (Unity chạy) / 2.
 - **Mở Unity (LCH-03)**: `client_launch` xin vé qua `AuthState::launch_ticket`, xóa `client-status.json` cũ rồi chạy
-  `AGVS.exe --launch-ticket=… --api=<URL bản build> --lang=vi [--exercise=<uuid>]`. `client_status` trả tiến trình còn chạy +
+  `AGVS.exe --launch-ticket=… --api=<URL bản build> --lang=vi [--exercise=<uuid>]`. Mô phỏng đang chạy thì `client_launch` đưa
+  cửa sổ của nó lên (`simulator::focus`, LCH-09) và trả pid, kèm `exerciseId` thì vẫn báo `CLIENT_ALREADY_RUNNING`; nút Trang chủ lúc
+  đó là "Mô phỏng đang chạy · Mở" gọi `client_focus`. `client_status` trả tiến trình còn chạy +
   nội dung `client-status.json`; UI hỏi mỗi 2 giây (`hooks/useClientSession.ts`), Unity báo `FAILED` thì hiện theo `messageCode`.
 - **Cầu nối dev cho Unity Editor (LCH-DEV)**: chỉ bản dev (`debug_assertions`) — `dev_bridge.rs` nghe `127.0.0.1:47321`,
   `GET /dev/launch-ticket` + header `X-AGVS-Editor: 1` → `{ ticket, api }` bằng phiên đang đăng nhập. Unity `GameBootstrap` trong
@@ -196,6 +203,8 @@ components, shared ──╳──▶ features
   hay **Thoát hẳn** (`app_quit({confirmed: false})`; mô phỏng đang chạy → `SIMULATOR_RUNNING` → MSG-79). Thoát ở khay →
   `quit-requested` → MSG-79 → `app_quit({confirmed: true})` gửi WM_CLOSE, đợi Unity thoát rồi mới thoát Launcher.
   `QuitGuard` đặt ngoài `LauncherUpdateGate` để nút X hỏi được ở mọi màn. Chưa có ô "ghi nhớ lựa chọn".
+  **Thông báo Windows (LCH-09)**: `notify_if_away` (lib.rs) chỉ bật khi người dùng không nhìn Launcher (ẩn / thu nhỏ / cửa sổ khác):
+  cài xong bản mô phỏng; mô phỏng vừa thoát mà `client-status.json` là `FAILED` (theo `messageCode`).
 - **Launcher tự cập nhật** (BR-45): `features/launcher-update` gọi `checkLauncherUpdate()` lúc khởi động, trước L-01; plugin hỏi
   `GET /launcher/update` và kiểm tra chữ ký bằng `plugins.updater.pubkey`. Bản `mandatory` phải cài xong mới đăng nhập; bản thường bỏ
   qua được một lần. Không cài khi Unity đang chạy. `npm run tauri:build` cần `TAURI_SIGNING_PRIVATE_KEY` và
