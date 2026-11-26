@@ -14,8 +14,8 @@ mod platform {
             RemoteDesktop::ProcessIdToSessionId,
         },
         UI::WindowsAndMessaging::{
-            EnumWindows, GetWindow, GetWindowThreadProcessId, IsWindowVisible, PostMessageW,
-            GW_OWNER, WM_CLOSE,
+            EnumWindows, GetWindow, GetWindowThreadProcessId, IsIconic, IsWindowVisible,
+            PostMessageW, SetForegroundWindow, ShowWindow, GW_OWNER, SW_RESTORE, WM_CLOSE,
         },
     };
 
@@ -79,6 +79,48 @@ mod platform {
         1
     }
 
+    struct FocusWindow<'a> {
+        processes: &'a [u32],
+        window: HWND,
+    }
+
+    unsafe extern "system" fn find_window(window: HWND, context: LPARAM) -> i32 {
+        let context = &mut *(context as *mut FocusWindow<'_>);
+        let mut pid = 0;
+        GetWindowThreadProcessId(window, &mut pid);
+        if context.processes.contains(&pid)
+            && IsWindowVisible(window) != 0
+            && GetWindow(window, GW_OWNER).is_null()
+        {
+            context.window = window;
+            return 0; // dừng duyệt: đã thấy cửa sổ chính
+        }
+        1
+    }
+
+    /// Đưa cửa sổ chính của mô phỏng lên trước (bỏ thu nhỏ nếu cần). Launcher đang là cửa sổ người dùng vừa bấm nên
+    /// Windows cho phép đổi cửa sổ trước.
+    pub fn focus(processes: &[u32]) -> bool {
+        let mut context = FocusWindow {
+            processes,
+            window: std::ptr::null_mut(),
+        };
+        // SAFETY: EnumWindows gọi callback đồng bộ, context sống tới hết lời gọi.
+        unsafe {
+            EnumWindows(
+                Some(find_window),
+                (&mut context as *mut FocusWindow<'_>) as LPARAM,
+            );
+            if context.window.is_null() {
+                return false;
+            }
+            if IsIconic(context.window) != 0 {
+                ShowWindow(context.window, SW_RESTORE);
+            }
+            SetForegroundWindow(context.window) != 0
+        }
+    }
+
     pub fn request_close(processes: &[u32]) -> io::Result<()> {
         let mut context = CloseWindows {
             processes,
@@ -109,9 +151,13 @@ mod platform {
     pub fn request_close(_processes: &[u32]) -> io::Result<()> {
         Ok(())
     }
+
+    pub fn focus(_processes: &[u32]) -> bool {
+        false
+    }
 }
 
-pub use platform::running_processes;
+pub use platform::{focus, running_processes};
 
 pub async fn close(processes: &[u32]) -> io::Result<()> {
     if processes.is_empty() {

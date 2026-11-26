@@ -192,7 +192,9 @@ function HomeContent({
 
   const busyUpdate = ['checking', 'downloading', 'verifying', 'installing'].includes(update.stage);
   // Nút chính chỉ thành "Vào mô phỏng" khi bản trên máy đã mới nhất (Duy chốt 13/11: gộp Cập nhật vào nút Play)
-  const launchBlocked = update.stage !== 'up-to-date' || clientStage !== 'closed';
+  // Mô phỏng đang chạy: nút vẫn bấm được để đưa cửa sổ mô phỏng lên trước (SRS 3.8.2, LCH-09)
+  const launchBlocked =
+    clientStage === 'launching' || (clientStage === 'closed' && update.stage !== 'up-to-date');
 
   let launchHint = 'Sẵn sàng vào mô phỏng';
   if (update.stage === 'no-release') launchHint = 'Chưa có bản phát hành';

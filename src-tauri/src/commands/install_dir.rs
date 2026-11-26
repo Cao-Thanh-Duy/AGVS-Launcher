@@ -95,7 +95,7 @@ fn existing_ancestor(path: &Path) -> Option<&Path> {
 }
 
 #[cfg(windows)]
-fn free_space(path: &Path) -> Option<u64> {
+pub(super) fn free_space(path: &Path) -> Option<u64> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 
@@ -115,7 +115,7 @@ fn free_space(path: &Path) -> Option<u64> {
 }
 
 #[cfg(not(windows))]
-fn free_space(_path: &Path) -> Option<u64> {
+pub(super) fn free_space(_path: &Path) -> Option<u64> {
     None
 }
 

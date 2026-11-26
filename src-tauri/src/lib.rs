@@ -27,6 +27,41 @@ fn app_hide(app: AppHandle) {
     }
 }
 
+/// Thông báo Windows khi người dùng không nhìn Launcher (ẩn ở khay, thu nhỏ hoặc đang ở cửa sổ khác) — LCH-09.
+/// Đang nhìn Launcher thì giao diện đã tự báo, không bật thêm thông báo.
+pub(crate) fn notify_if_away(app: &AppHandle, title: &str, body: &str) {
+    use tauri_plugin_notification::NotificationExt;
+    let watching = app.get_webview_window("main").is_some_and(|window| {
+        window.is_visible().unwrap_or(false)
+            && !window.is_minimized().unwrap_or(false)
+            && window.is_focused().unwrap_or(false)
+    });
+    if !watching {
+        let _ = app.notification().builder().title(title).body(body).show();
+    }
+}
+
+/// Mô phỏng vừa đóng: báo khi Unity thoát vì lỗi (client-status.json FAILED kèm mã MSG).
+fn notify_client_closed(app: &AppHandle, status: Option<&serde_json::Value>) {
+    let field = |key: &str| {
+        status
+            .and_then(|s| s.get(key))
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+    };
+    if field("state") != "FAILED" {
+        return;
+    }
+    let body = match field("messageCode") {
+        "MSG-21" => "Phiên đăng nhập của mô phỏng đã hết hạn. Mở lại từ Launcher.".to_owned(),
+        "MSG-23" => "Mô phỏng không khởi động được. Hãy cập nhật hoặc cài lại.".to_owned(),
+        "MSG-80" => "Tài khoản vừa đăng nhập ở máy khác, mô phỏng đã đóng.".to_owned(),
+        "" => "Mô phỏng đã đóng do lỗi. Mở Launcher để xem chi tiết.".to_owned(),
+        code => format!("Mô phỏng đã đóng do lỗi ({code}). Mở Launcher để xem chi tiết."),
+    };
+    notify_if_away(app, "AGVS · Mô phỏng đã đóng", &body);
+}
+
 pub(crate) fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
@@ -77,7 +112,9 @@ pub fn run() {
     tauri::Builder::default()
         // Phải đăng ký đầu tiên: mở lần hai (vd. bấm Chạy thử trên Web khi Launcher đang mở) thì đưa cửa sổ đang có lên
         // trước; tính năng deep-link chuyển đường dẫn agvs-launcher:// sang on_open_url của tiến trình đang chạy (LCH-07)
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| show_main(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            show_main(app)
+        }))
         .plugin(tauri_plugin_deep_link::init())
         .manage(deep_link::PendingTestRun::default())
         .manage(auth::AuthState::new(env!("AGVS_API_URL")).expect("VITE_API_URL không hợp lệ"))
@@ -85,6 +122,7 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             // bản dev: Unity Editor bấm Play ở Bootstrap xin vé qua Launcher đang đăng nhập (dev_bridge.rs)
             #[cfg(debug_assertions)]
@@ -140,6 +178,7 @@ pub fn run() {
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
                 let mut last = String::new();
+                let mut was_running = false;
                 loop {
                     let view = client::client_status();
                     let value = serde_json::to_value(&view).unwrap_or_default();
@@ -147,6 +186,10 @@ pub fn run() {
                         .get("running")
                         .and_then(|v| v.as_bool())
                         .unwrap_or(false);
+                    if was_running && !running {
+                        notify_client_closed(&handle, value.get("status"));
+                    }
+                    was_running = running;
                     let text = tooltip(running, value.get("status"));
                     if text != last {
                         if let Some(tray) = handle.tray_by_id(TRAY_ID) {
@@ -181,6 +224,7 @@ pub fn run() {
             client::client_cancel_install,
             client::client_launch,
             client::client_status,
+            client::client_focus,
             install_dir::client_install_dir,
             install_dir::client_open_install_dir,
             install_dir::client_pick_install_dir,

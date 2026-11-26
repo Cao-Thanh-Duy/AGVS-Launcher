@@ -1,6 +1,6 @@
 [package]
 name = "agvs-launcher"
-version = "0.1.0"
+version = "0.2.0"
 description = "AGVS Launcher — đăng nhập, cập nhật và mở bản mô phỏng AGVS"
 authors = ["AGVS Team"]
 edition = "2021"
@@ -21,6 +21,7 @@ serde_json = "1"
 tauri-plugin-process = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
 tauri-plugin-deep-link = "2"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }

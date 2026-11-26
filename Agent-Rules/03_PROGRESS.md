@@ -5,18 +5,19 @@
 
 ## Trạng thái task Launcher
 
-| Task          | Nội dung                                                                            | Trạng thái         | Ghi chú                                              |
-| ------------- | ----------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------- |
-| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                             | ✅ Xong            | 15/10 — chỉ UI + kiến trúc, dữ liệu giả              |
-| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                    | ✅ Xong            | Đã merge vào develop (#16)                           |
-| L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                        | ✅ Xong UI         | Đã merge vào develop (#18)                           |
-| L-UI-03       | P-01 hồ sơ và đổi mật khẩu                                                          | ✅ Đã nối API      | Trong LCH-01                                         |
-| L-UI-04…07    | Khay, thông báo, điều hướng, rà soát                                                | ⏳ Chưa            | giao NQLanh (#11–#14)                                |
-| LCH-01        | Auth thật, Ghi nhớ, đổi mật khẩu, kết thúc phiên                                    | 🔄 Đang nghiệm thu | 6/7 đạt. AR-07 chờ Unity gửi bản ghi trước khi thoát |
-| LCH-03        | Cập nhật bản mô phỏng thật, mở Unity bằng vé, trạng thái client, khay + nút X       | 🔄 Đang làm        | feature/LCH-03-client-update-launch                  |
-| L-UI-09       | Giao diện Login + Home "xám công nghiệp", sáng/tối, animation, gộp LCH-01           | 🔄 Đang làm        | feature/L-UI-09-launcher-restyle                     |
-| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình) | 🔄 Đang làm        | Phần auth ở LCH-01                                   |
-| LCH-04        | Cài đặt: xem / đổi thư mục cài bản mô phỏng; Hướng dẫn: cấu hình máy laptop + PC    | 🔄 Review          | feature/LCH-04-thu-muc-cai-cau-hinh                  |
+| Task          | Nội dung                                                                             | Trạng thái         | Ghi chú                                              |
+| ------------- | ------------------------------------------------------------------------------------ | ------------------ | ---------------------------------------------------- |
+| CB-3.1        | Code base: cấu trúc Tauri v2, cấu hình, UI Login + Home                              | ✅ Xong            | 15/10 — chỉ UI + kiến trúc, dữ liệu giả              |
+| L-UI-01       | Màn đăng nhập L-01: 3 vai trò, Ghi nhớ, lỗi theo mã, chuyển P-01                     | ✅ Xong            | Đã merge vào develop (#16)                           |
+| L-UI-02       | Trang chủ L-02: người dùng, phiên bản, cập nhật, mở mô phỏng                         | ✅ Xong UI         | Đã merge vào develop (#18)                           |
+| L-UI-03       | P-01 hồ sơ và đổi mật khẩu                                                           | ✅ Đã nối API      | Trong LCH-01                                         |
+| L-UI-04…07    | Khay, thông báo, điều hướng, rà soát                                                 | ⏳ Chưa            | giao NQLanh (#11–#14)                                |
+| LCH-01        | Auth thật, Ghi nhớ, đổi mật khẩu, kết thúc phiên                                     | 🔄 Đang nghiệm thu | 6/7 đạt. AR-07 chờ Unity gửi bản ghi trước khi thoát |
+| LCH-03        | Cập nhật bản mô phỏng thật, mở Unity bằng vé, trạng thái client, khay + nút X        | 🔄 Đang làm        | feature/LCH-03-client-update-launch                  |
+| L-UI-09       | Giao diện Login + Home "xám công nghiệp", sáng/tối, animation, gộp LCH-01            | 🔄 Đang làm        | feature/L-UI-09-launcher-restyle                     |
+| 1.10 / CB-3.2 | Nối API thật, command Rust (keyring, tải + SHA, vé + mở Unity, theo dõi tiến trình)  | 🔄 Đang làm        | Phần auth ở LCH-01                                   |
+| LCH-04        | Cài đặt: xem / đổi thư mục cài bản mô phỏng; Hướng dẫn: cấu hình máy laptop + PC     | 🔄 Review          | feature/LCH-04-thu-muc-cai-cau-hinh                  |
+| LCH-09        | Tải tiếp khi đứt mạng, kiểm dung lượng ổ, đưa cửa sổ mô phỏng lên, thông báo Windows | 🔄 Review          | feature/LCH-09-tai-tiep-dung-luong-cua-so            |
 
 ## Đang mở
 
@@ -37,13 +38,38 @@
 - [x] Máy dev của Duy đã có Rust 1.100 (13/11): `src-tauri/` compile được, `tauri:build` ra bộ cài NSIS.
 - [x] Lưu phiên đăng nhập bằng Windows Credential Manager khi Ghi nhớ, khôi phục bằng refresh xoay vòng (LCH-01).
 - [ ] Chạy lại AR-07 sau khi Unity gửi bản ghi `ABORTED` trước khi tiến trình thoát. Xem nhật ký 12/11.
-- [ ] Nút "Vào mô phỏng" chưa làm gì: cần command Rust `launch_simulator` (xin vé → mở Unity với `--launch-ticket`,
-      theo dõi tiến trình, đọc file trạng thái, đóng lịch sự khi thoát).
-- [ ] Cập nhật bản mô phỏng: tải nền + kiểm tra SHA-256 + tiến độ trên TopBar.
+- [x] Nút "Vào mô phỏng": `client_launch` xin vé, mở Unity, theo dõi tiến trình, đọc file trạng thái, đóng lịch sự (LCH-03).
+- [x] Cập nhật bản mô phỏng: tải + SHA-256 + tiến độ (LCH-03), tải tiếp khi đứt mạng + kiểm dung lượng ổ (LCH-09).
 - [ ] Bundle JS ~520 KB (React + Radix + Router + Query). Khi thêm màn mới: lazy-load route.
 - [ ] Ảnh nền là footage Pexels; có ảnh chụp từ Unity thì thay trong `public/media` (giữ tên file).
 
 ## Nhật ký (mới nhất ở trên)
+
+### 2026-11-25 · LCH-09 · Tải tiếp khi đứt mạng, kiểm dung lượng ổ, đưa cửa sổ mô phỏng lên, thông báo Windows
+
+**Đã làm** (nhánh `feature/LCH-09-tai-tiep-dung-luong-cua-so`; Duy 25/11 sau khi rà Launcher theo SRS 3.8)
+
+- **Tải tiếp (SRS 3.8.1, MSG-05)**: đứt mạng không xóa file dở nữa; `download` đọc lại phần đã có để tính tiếp SHA-256 rồi xin phần
+  còn lại bằng `Range` (Backend `/downloads` trả 206), tự thử 4 lần (chờ 2 / 4 / 6 giây), hết lượt thì báo "Bấm Thử lại để tải tiếp từ
+  chỗ dừng". Máy chủ trả 200 (không nhận Range) thì tải lại từ đầu. Tên file dở gắn 12 ký tự đầu của SHA (gói đăng lại cùng số phiên
+  bản không nối nhầm); file dở khác trong `downloads` bị dọn. Người dùng hủy / sai SHA / gói lớn hơn bản phát hành → xóa file dở như cũ.
+- **Dung lượng ổ (MSG-22)**: trước khi tải kiểm chỗ trống (phần còn tải + cỡ gói cho giải nén + 200 MB), trước khi giải nén kiểm theo
+  tổng cỡ file trong zip → `CLIENT_DISK_FULL` "cần khoảng X GB, còn Y GB" (trước đây tải gần hết mới báo lỗi ghi file). Lỗi ghi file
+  giữa chừng thì giữ phần đã tải.
+- **Mô phỏng đang chạy (SRS 3.8.2)**: `client_launch` đưa cửa sổ `AGVS.exe` lên (bỏ thu nhỏ) thay vì báo lỗi; nút Trang chủ thành
+  "Mô phỏng đang chạy · Mở" bấm được (`client_focus`). Mở từ Web kèm bài nháp vẫn báo `CLIENT_ALREADY_RUNNING` (hộp Chạy thử nhắc vào
+  Bài nháp bấm Tải lại) sau khi đưa cửa sổ lên.
+- **Thông báo Windows** (`tauri-plugin-notification`, chỉ khi người dùng không nhìn Launcher): cài xong bản mô phỏng; mô phỏng thoát với
+  `client-status.json` FAILED (MSG-21 / MSG-23 / MSG-80 / mã khác).
+- Bỏ 3 route "Sắp có" không có trên thanh điều hướng (`/assignments`, `/results`, `/vehicles` — thuộc Unity) và `ComingSoon`.
+- Lỗi Duy báo "thu xuống thanh tác vụ, bấm ứng dụng lại mở thêm một bản": chạy bản đang cài (build 23/11 23:49, đã có
+  `tauri-plugin-single-instance` của LCH-07) hai lần, kể cả khi cửa sổ đang ẩn ở khay → chỉ một tiến trình, cửa sổ cũ hiện lên. Chưa
+  tái hiện được nên chưa sửa — cần biết cách mở (lối tắt nào, bản dev hay bản cài).
+
+**Kiểm tra**: `npm run lint`, `npm run build`, `cargo clippy --all-targets` sạch; `cargo test --lib` 5/5.
+**Chưa kiểm**: tải tiếp / ổ đầy / đưa cửa sổ lên / thông báo trên app desktop thật (cần bản phát hành Simulation Client trên VPS).
+AR-07 vẫn chờ Unity gửi bản ghi ABORTED trước khi thoát.
+**Ảnh hưởng Agent-Rules**: 01 §1, §2 (tauri-plugin-notification), §4, §7; 03.
 
 ### 2026-11-25 · LCH-08 · Chạy thử từ Web mở thẳng bài nháp trong mô phỏng
 
