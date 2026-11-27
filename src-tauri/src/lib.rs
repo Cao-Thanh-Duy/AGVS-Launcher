@@ -41,6 +41,17 @@ pub(crate) fn notify_if_away(app: &AppHandle, title: &str, body: &str) {
     }
 }
 
+/// Có bản mô phỏng mới (LCH-10): giao diện gọi khi lần kiểm tra định kỳ thấy bản phát hành khác bản trên máy.
+#[tauri::command]
+fn app_notify_update(app: AppHandle, version: String, mandatory: bool) {
+    let body = if mandatory {
+        format!("Bản {version} bắt buộc cập nhật. Mở Launcher và bấm Cập nhật trước khi vào mô phỏng.")
+    } else {
+        format!("Đã có bản {version}. Mở Launcher và bấm Cập nhật.")
+    };
+    notify_if_away(&app, "Có bản mô phỏng mới", &body);
+}
+
 /// Mô phỏng vừa đóng: báo khi Unity thoát vì lỗi (client-status.json FAILED kèm mã MSG).
 fn notify_client_closed(app: &AppHandle, status: Option<&serde_json::Value>) {
     let field = |key: &str| {
@@ -212,6 +223,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
+            app_notify_update,
             auth::auth_login,
             auth::auth_restore,
             auth::auth_check,

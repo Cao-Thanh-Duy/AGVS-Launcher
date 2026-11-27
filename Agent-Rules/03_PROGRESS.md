@@ -45,6 +45,13 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-27 · LCH-10 · Tự phát hiện bản mô phỏng mới, Launcher 0.2.2
+
+**Đã làm** (nhánh `feature/LCH-10-tu-kiem-tra-ban-moi`; Duy 27/11: bạn bè phải thoát Launcher vào lại mới thấy nút Cập nhật): Trang chủ tự hỏi `/client/version` 2 phút một lần (kể cả khi Launcher ẩn ở khay) và khi cửa sổ lấy lại focus, nên nút chính tự đổi thành Cập nhật (bản `mandatory` thì khoá Vào mô phỏng). Thấy bản khác bản trên máy thì bật thông báo Windows một lần mỗi phiên bản (command `app_notify_update`, chỉ khi không nhìn Launcher). Nâng phiên bản 0.2.2.
+**Kiểm tra**: typecheck, lint, `cargo check` sạch.
+**Chưa kiểm**: chạy trên app desktop với bản phát hành mới trên VPS.
+**Ảnh hưởng Agent-Rules**: 01 §7 (cập nhật bản mô phỏng); 03.
+
 ### 2026-11-27 · LCH-USERNAME · Gợi ý tên đăng nhập dạng AGVS.CT-Duy
 
 **Đã làm** (nhánh `fix/LCH-USERNAME-goi-y-ten-dang-nhap`; Backend BE-DEMO / contract.26: tên đăng nhập `AGVS.<chữ đầu họ và đệm>-<Tên>`, giữ chữ hoa, đăng nhập không phân biệt hoa thường): ô Tên đăng nhập ở L-01 gợi ý "vd. AGVS.CT-Duy". Launcher gửi tên như người dùng gõ, không cần đổi logic.

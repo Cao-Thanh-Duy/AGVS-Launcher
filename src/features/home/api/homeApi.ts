@@ -115,6 +115,11 @@ export function useHomeOverview() {
     queryKey: homeKeys.overview,
     queryFn: inTauri ? getOverviewServer : getOverviewMock,
     staleTime: 60_000,
+    // LCH-10: tự hỏi bản phát hành mới 2 phút một lần (kể cả khi Launcher ẩn ở khay) và khi mở lại cửa sổ — Duy 27/11:
+    // trước đây phải thoát Launcher vào lại mới thấy nút Cập nhật
+    refetchInterval: inTauri ? 2 * 60_000 : false,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: inTauri,
   });
 }
 

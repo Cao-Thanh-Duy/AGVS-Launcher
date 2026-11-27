@@ -44,6 +44,19 @@ function useClientUpdate(overview: HomeOverview): UpdatePreview {
     setChecking(false);
   }
 
+  // LCH-10: thấy bản mới khác bản trên máy thì báo Windows một lần mỗi phiên bản (chỉ hiện khi không nhìn Launcher)
+  const notified = useRef<string | null>(null);
+  const offered = offeredStage(overview, installedVersion);
+  useEffect(() => {
+    const version = overview.publishedVersion;
+    if (!version || (offered !== 'optional' && offered !== 'mandatory') || notified.current === version)
+      return;
+    notified.current = version;
+    void invokeDesktop('app_notify_update', { version, mandatory: offered === 'mandatory' }).catch(
+      () => undefined,
+    );
+  }, [offered, overview.publishedVersion]);
+
   useEffect(() => {
     const unlisten = listenDesktop<Progress>('client-install-progress', (p) => {
       setBusy(p.stage);

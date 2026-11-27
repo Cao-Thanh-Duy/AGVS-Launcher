@@ -165,6 +165,7 @@ components, shared ──╳──▶ features
   ABORTED. LCH-01 tìm tiến trình `AGVS.exe` trong phiên Windows hiện tại và đợi tiến trình thoát trước khi gọi
   API đăng xuất để Unity còn token gửi kết quả. Launcher crash → Unity chạy tiếp bằng token riêng.
 - Cập nhật: `GET /client/version` (`mandatory` → khoá Launch tới khi cài xong, BR-03), tải gói, đối chiếu SHA-256.
+  Trang chủ hỏi lại 2 phút một lần (cả khi ẩn ở khay) và khi cửa sổ lấy lại focus, có bản mới thì thông báo Windows (`app_notify_update`, LCH-10).
   **Đã làm (LCH-03)**: bản cài ở `%LOCALAPPDATA%\AGVS\Client\<version>\`, `installed.json` ghi bản đang dùng + đường dẫn
   `AGVS.exe` (ở gốc zip hoặc một thư mục con). `client_install` tải (HTTPS; bản debug cho phép loopback HTTP), tính SHA-256
   khi tải, sai mã → xóa gói; giải nén vào `<version>.staging` rồi đổi tên (chặn zip slip), xóa bản cũ. Tiến độ gửi qua sự
