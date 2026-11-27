@@ -86,7 +86,7 @@ export function LoginForm() {
             id={ids.user}
             autoFocus
             autoComplete="username"
-            placeholder="vd. hv.k18.an"
+            placeholder="vd. AGVS.CT-Duy"
             className="pl-12"
             value={username}
             onChange={(e) => {
