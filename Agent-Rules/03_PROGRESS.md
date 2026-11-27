@@ -45,6 +45,12 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-27 · LCH-LOGIN · Ô tên đăng nhập không lấy tài khoản thật làm ví dụ
+
+**Đã làm** (nhánh `fix/LCH-LOGIN-an-ten-mau`; Duy 27/11: gợi ý "vd. AGVS.CT-Duy" lộ tài khoản): ô Tên đăng nhập ở L-01 gợi ý "Nhập tên đăng nhập".
+**Kiểm tra**: typecheck, lint sạch.
+**Ảnh hưởng Agent-Rules**: 03.
+
 ### 2026-11-27 · LCH-10 · Tự phát hiện bản mô phỏng mới, Launcher 0.2.2
 
 **Đã làm** (nhánh `feature/LCH-10-tu-kiem-tra-ban-moi`; Duy 27/11: bạn bè phải thoát Launcher vào lại mới thấy nút Cập nhật): Trang chủ tự hỏi `/client/version` 2 phút một lần (kể cả khi Launcher ẩn ở khay) và khi cửa sổ lấy lại focus, nên nút chính tự đổi thành Cập nhật (bản `mandatory` thì khoá Vào mô phỏng). Thấy bản khác bản trên máy thì bật thông báo Windows một lần mỗi phiên bản (command `app_notify_update`, chỉ khi không nhìn Launcher). Nâng phiên bản 0.2.2.
