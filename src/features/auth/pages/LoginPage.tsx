@@ -36,7 +36,7 @@ export function LoginPage() {
   }, [paused]);
 
   if (session)
-    return <Navigate to={session.user.mustChangePassword ? ROUTES.profile : ROUTES.home} replace />;
+    return <Navigate to={session.user.mustChangePassword ? ROUTES.passwordChange : ROUTES.home} replace />;
 
   const active = CONDITIONS[cond] ?? CONDITIONS[0];
 

@@ -29,7 +29,7 @@ Portal và bị từ chối ở đăng nhập (`AUTH_ROLE_NOT_ALLOWED`, MSG-30).
 | --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | L-01 Đăng nhập: 3 vai trò, ô Ghi nhớ, lỗi theo mã, bắt đổi mật khẩu         | UI cũ (chỉ Trainee) → sửa ở L-UI-01                                      |
 | L-02 Trang chủ: người dùng + vai trò, phiên bản, cập nhật, Launch, bài giao | UI cũ (dashboard giả) → làm lại L-UI-02                                  |
-| P-01 Hồ sơ + đổi mật khẩu (kể cả bắt buộc lần đầu)                          | Đã nối API trong LCH-01                                                  |
+| P-01 Hồ sơ + đổi mật khẩu (kể cả bắt buộc lần đầu)                          | Trang `/profile` trong khung; bắt buộc lần đầu ở `/change-password`      |
 | Kiểm tra / tải bản mô phỏng, đối chiếu SHA-256, bản bắt buộc khoá Launch    | Xong (LCH-03): `commands/client.rs`, `hooks/useClientUpdate.ts`          |
 | Mở Unity bằng **vé dùng một lần**, Launcher **luôn mở** + trạng thái + khay | Xong (LCH-03): `client_launch`, `client_status`, khay ở `lib.rs`         |
 | Bài được giao / Kết quả / Thư viện xe 360° trên thanh bên                   | **Không thuộc Launcher** (Unity S-04, S-07, S-03) → đã bỏ route (LCH-09) |
@@ -240,6 +240,8 @@ gửi theo khung bo góc, bán kính ≈ 20 % cạnh).
 - Cửa sổ **không viền** (`decorations: false`): mọi màn bọc trong `WindowFrame` (TitleBar 34px + khung bo góc).
 - Sau đăng nhập: `IconRail` trái (96px: logo Launcher + viên sáng chứa nút; chấm đen **trượt** tới mục đang chọn)
   - nội dung. Thanh điều hướng chỉ có mục của Launcher (Trang chủ, Hồ sơ, Hướng dẫn, Cài đặt, Đăng xuất).
+- Hồ sơ (P-01, LCH-PROFILE) là trang trong khung như Cài đặt / Hướng dẫn (thẻ tài khoản, Đổi mật khẩu, Bảo mật + Đăng xuất); form dùng chung
+  `PasswordChangeForm`. Tài khoản `mustChangePassword` vào màn riêng `/change-password` ngoài khung, không vào được Trang chủ.
 - Home: đầu trang (tên hệ thống, ô lọc bài, chuông thông báo, thẻ người dùng) · sân khấu `HeroStage` (slide bài được
   giao tự chuyển 8 giây, xe lăn vào/ra, nền đổi theo điều kiện xem trước) · cột phải `AssignmentsPanel` + `SystemPanel`.
   Nút chính ở chân sân khấu (`LaunchControl`) là **một nút** đổi vai: chưa cài → Tải · có bản mới (tùy chọn hay bắt buộc)

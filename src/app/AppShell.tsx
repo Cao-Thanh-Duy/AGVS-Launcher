@@ -11,7 +11,7 @@ export function AppShell() {
   const { pathname } = useLocation();
 
   if (!session) return <Navigate to={ROUTES.login} replace />;
-  if (session.user.mustChangePassword) return <Navigate to={ROUTES.profile} replace />;
+  if (session.user.mustChangePassword) return <Navigate to={ROUTES.passwordChange} replace />;
 
   return (
     <WindowFrame>
