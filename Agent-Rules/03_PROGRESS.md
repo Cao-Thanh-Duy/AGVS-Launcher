@@ -45,6 +45,12 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-27 · LCH-USERNAME · Gợi ý tên đăng nhập dạng AGVS.CT-Duy
+
+**Đã làm** (nhánh `fix/LCH-USERNAME-goi-y-ten-dang-nhap`; Backend BE-DEMO / contract.26: tên đăng nhập `AGVS.<chữ đầu họ và đệm>-<Tên>`, giữ chữ hoa, đăng nhập không phân biệt hoa thường): ô Tên đăng nhập ở L-01 gợi ý "vd. AGVS.CT-Duy". Launcher gửi tên như người dùng gõ, không cần đổi logic.
+**Kiểm tra**: `npm run lint` sạch.
+**Ảnh hưởng Agent-Rules**: 03.
+
 ### 2026-11-27 · LCH-PROFILE · Hồ sơ là trang trong khung chính
 
 **Đã làm** (nhánh `feature/LCH-PROFILE-trang-ho-so`; Duy 27/11: profile nên có một trang cho chuyên nghiệp thay vì hiện panel)
