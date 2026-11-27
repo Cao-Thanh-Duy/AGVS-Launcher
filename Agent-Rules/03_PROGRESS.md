@@ -45,6 +45,18 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-11-27 · LCH-PROFILE · Hồ sơ là trang trong khung chính
+
+**Đã làm** (nhánh `feature/LCH-PROFILE-trang-ho-so`; Duy 27/11: profile nên có một trang cho chuyên nghiệp thay vì hiện panel)
+
+- `/profile` (`ProfilePage`) nằm trong `AppShell` như Cài đặt, Hướng dẫn: thẻ tài khoản (đầu thẻ đen có chữ viết tắt, họ tên, tên đăng nhập, vai trò; họ tên / tên đăng nhập / email chỉ xem), thẻ Đổi mật khẩu, thẻ Bảo mật và phiên đăng nhập (một phiên Launcher, Ghi nhớ, khoá 15 phút, quên mật khẩu) kèm nút Đăng xuất.
+- Form đổi mật khẩu tách thành `components/PasswordChangeForm` (giữ kiểm BR-05, MSG-06 / MSG-24 / MSG-01 / MSG-19 / MSG-09), hai ô mật khẩu mới xếp cạnh nhau.
+- Bắt đổi mật khẩu lần đầu chuyển sang route riêng `ROUTES.passwordChange` = `/change-password` (`PasswordChangeRequiredPage`, ngoài khung, chỉ đổi mật khẩu hoặc Đăng xuất, đổi xong về Trang chủ); `LoginPage` và `AppShell` chuyển tới đây khi `mustChangePassword`.
+
+**Kiểm tra**: `npm run lint`, `npm run build` sạch. Trình duyệt 1280 × 800 và 1100 × 700 (tạm cho phiên giả, đã trả lại): trang Hồ sơ, báo MSG-06 khi nhập lại không khớp.
+**Chưa kiểm**: đổi mật khẩu thật và màn bắt đổi mật khẩu trên app desktop (cần tài khoản `mustChangePassword`).
+**Ảnh hưởng Agent-Rules**: 01 §1, §8; 03.
+
 ### 2026-11-25 · LCH-09 · Tải tiếp khi đứt mạng, kiểm dung lượng ổ, đưa cửa sổ mô phỏng lên, thông báo Windows
 
 **Đã làm** (nhánh `feature/LCH-09-tai-tiep-dung-luong-cua-so`; Duy 25/11 sau khi rà Launcher theo SRS 3.8)
