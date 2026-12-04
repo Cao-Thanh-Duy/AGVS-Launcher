@@ -249,7 +249,7 @@ gửi theo khung bo góc, bán kính ≈ 20 % cạnh).
   → Cập nhật · đang tải / xác minh / cài → tiến độ · lỗi → Thử lại · đã mới nhất → Vào mô phỏng.
 - Chữ: Manrope 400–800; JetBrains Mono chỉ cho số phiên bản, mã. Tiêu đề lớn `font-extrabold` giãn chữ âm.
 - Icon tiện ích dùng lucide (nét 1.8); icon nghiệp vụ AGVS vẽ riêng trong `AgvsIcons.tsx`.
-- Chuyển động: keyframe dùng chung ở `globals.css` (`rise`, `float`, `stage-in/out`, `roll-in`, `shimmer`, `rain-fall`,
+- Chuyển động: keyframe dùng chung ở `globals.css` (`rise`, `float`, `stage-in/out`, `roll-in`, `shimmer`, `rain-fall` + `rain-near` (lớp `.rain-layer`),
   `fog-drift`, `twinkle`, `ping-soft`, `ring-out`, `bell-ring`), gọi bằng `animate-[tên_thời-gian_easing_delay_both]`,
   vào màn so le 80–150ms. Easing `ease-out-expo` cho trượt, `ease-spring` cho nảy. Tôn trọng `prefers-reduced-motion`.
 - Truy cập: mọi nút chỉ có icon phải có `aria-label` + tooltip; lỗi form `role="alert"` gắn `aria-describedby`;

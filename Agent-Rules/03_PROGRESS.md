@@ -45,6 +45,13 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-12-04 · LCH-RAIN · Hiệu ứng mưa ở màn đăng nhập và Trang chủ, Launcher 0.2.3
+
+**Đã làm** (nhánh `fix/LCH-RAIN-hieu-ung-mua`; Duy 04/12: sửa hiệu ứng mưa, ô tên đăng nhập còn hiện AGVS.CT-Duy): `.rain-layer` vẽ lại thành hạt nước mảnh rơi chéo, 2 tầng xa / gần (`rain-fall`, `rain-near`, mỗi vòng trôi đúng 2 ô nền nên lặp không giật), mép trên mờ dần; màu hạt theo biến `--rain-drop`. Trước đây Trang chủ là các vệt sọc đều, còn L-01 chọn Mưa chỉ đổi sắc ảnh, không có hạt mưa. L-01 thêm lớp mưa trước tàu bay (nền sáng hạt xám, nền tối hạt sáng). Nâng phiên bản 0.2.3 để phát hành cùng sửa gợi ý tên đăng nhập (LCH-LOGIN, bản 0.2.2 đang cài chưa có).
+**Kiểm tra**: lint, typecheck, build, prettier sạch; Edge headless 1280 × 800 L-01 chọn Mưa ở chế độ sáng và tối.
+**Chưa kiểm**: mưa trên sân khấu Trang chủ bằng mắt (dùng chung lớp CSS); bản 0.2.3 ký và phát hành (cần khóa của Duy).
+**Ảnh hưởng Agent-Rules**: 01 §8 (keyframe); 03.
+
 ### 2026-11-27 · LCH-LOGIN · Ô tên đăng nhập không lấy tài khoản thật làm ví dụ
 
 **Đã làm** (nhánh `fix/LCH-LOGIN-an-ten-mau`; Duy 27/11: gợi ý "vd. AGVS.CT-Duy" lộ tài khoản): ô Tên đăng nhập ở L-01 gợi ý "Nhập tên đăng nhập".

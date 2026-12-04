@@ -68,6 +68,14 @@ export function LoginPage() {
                 style={{ filter: active.filter }}
               />
             </div>
+            {/* Mưa rơi trước tàu bay khi chọn Mưa; nền sáng dùng hạt xám, nền tối dùng hạt sáng */}
+            <div
+              aria-hidden="true"
+              className={cn(
+                'rain-layer pointer-events-none absolute -inset-x-4 -top-48 bottom-0 transition-opacity duration-1000 [--rain-drop:rgb(70_88_106/0.6)] dark:[--rain-drop:rgb(215_228_240/0.7)]',
+                active.id === 'rain' ? 'opacity-100' : 'opacity-0',
+              )}
+            />
             {/* Lớp sương phủ khi chọn Sương mù */}
             <div
               aria-hidden="true"
