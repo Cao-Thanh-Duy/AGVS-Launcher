@@ -50,6 +50,7 @@
 **Đã làm** (nhánh `fix/LAUNCHER-hien-phien-ban`; Duy 06/12: đăng nhập vào thì không còn chỗ xem phiên bản của chính Launcher): thẻ trạng thái Trang chủ (`SystemPanel`) thêm dòng "Launcher · v0.2.3" (`env.appVersion`, lấy từ `package.json`); dòng "Phiên bản" của bản mô phỏng đổi tên "Bản mô phỏng" cho khỏi nhầm.
 **Kiểm tra**: lint, typecheck, prettier sạch. **Chưa kiểm**: xem trên app desktop ở 1280 × 800 và 1100 × 700 (thẻ Phương tiện / Bài được giao phía trên thấp đi khoảng 57 px).
 **Ảnh hưởng Agent-Rules**: 03.
+**Phát hành**: nâng 0.2.4 (nhánh `chore/LCH-VERSION-0.2.4`) để máy đang cài 0.2.3 tự cập nhật.
 
 ### 2026-12-04 · LCH-RAIN · Hiệu ứng mưa ở màn đăng nhập và Trang chủ, Launcher 0.2.3
 
