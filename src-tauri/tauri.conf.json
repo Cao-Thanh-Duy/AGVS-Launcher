@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "AGVS Launcher",
-  "version": "0.1.0",
+  "version": "0.2.4",
   "identifier": "vn.edu.fpt.agvs.launcher",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -22,15 +22,16 @@
         "resizable": true,
         "decorations": false,
         "transparent": false,
-        "backgroundColor": "#0a0b0d"
+        "backgroundColor": "#bfc1c4"
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: data: blob:; media-src 'self' asset: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:4010 http://localhost:5000 https://agvs.example.com"
+      "csp": "default-src 'self'; img-src 'self' asset: data: blob:; media-src 'self' asset: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:4010 http://localhost:5000 https://agvs-api.hisoft.vn"
     }
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
@@ -38,6 +39,26 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "./windows/hooks.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": ["agvs-launcher"]
+      }
+    },
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEEyMDQ1RTQyNTc5RTU3ODUKUldTRlY1NVhRbDRFb2k4Y3AwUjRhbGkraTE4bGNVWjM2aDFQbzNpV0dIY2JFeEZPSHhacDQ0aU4K",
+      "endpoints": ["https://agvs-api.hisoft.vn/api/v1/launcher/update"],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

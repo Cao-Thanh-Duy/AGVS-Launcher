@@ -1,5 +1,11 @@
 use serde::Serialize;
 
+pub mod auth;
+pub mod client;
+mod credentials;
+pub mod install_dir;
+mod simulator;
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppInfo {

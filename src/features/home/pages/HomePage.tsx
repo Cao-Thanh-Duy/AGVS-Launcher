@@ -1,121 +1,339 @@
-import { CheckCircle2 } from 'lucide-react';
+import { FlaskConical, TriangleAlert, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
 
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { ROLE_LABEL, useAuth, type Session } from '@/features/auth';
 import { MEDIA } from '@/shared/constants/media';
-import { PackageCheckIcon } from '@/shared/icons/AgvsIcons';
+import { ROUTES } from '@/shared/constants/routes';
+import { useServerStatus } from '@/shared/hooks/useServerStatus';
+import { formatDayMonth, formatMegabytes } from '@/shared/lib/format';
 
 import { useHomeOverview } from '../api/homeApi';
-import { NextExerciseHero } from '../components/NextExerciseHero';
-import { RecentScenariosCard } from '../components/RecentScenariosCard';
-import { StatsCard } from '../components/StatsCard';
-import { WeeklyActivityCard } from '../components/WeeklyActivityCard';
+import { AssignmentsPanel, type PanelItem } from '../components/AssignmentsPanel';
+import { ConditionToggle } from '../components/ConditionToggle';
+import { HeroStage, type StageSlide } from '../components/HeroStage';
+import { HomeHeader, type Notice } from '../components/HomeHeader';
+import { LaunchControl } from '../components/LaunchControl';
+import { SystemPanel } from '../components/SystemPanel';
+import { describeStatus, useClientSession } from '../hooks/useClientSession';
+import { useUpdate } from '../hooks/useClientUpdate';
+import type { AssignmentItem, HomeOverview, StageCondition, UpdateStage } from '../types';
+
+const PREVIEW_STAGES: { value: UpdateStage; label: string }[] = [
+  { value: 'checking', label: 'Đang kiểm tra' },
+  { value: 'up-to-date', label: 'Đã mới nhất' },
+  { value: 'optional', label: 'Bản mới tùy chọn' },
+  { value: 'mandatory', label: 'Bản bắt buộc' },
+  { value: 'downloading', label: 'Đang tải' },
+  { value: 'verifying', label: 'Xác minh SHA-256' },
+  { value: 'installing', label: 'Đang cài' },
+  { value: 'download-error', label: 'Lỗi tải' },
+  { value: 'checksum-error', label: 'Lỗi checksum' },
+  { value: 'not-installed', label: 'Chưa cài' },
+];
+
+// Giảng viên / quản lý không có bài được giao: sân khấu giới thiệu các phương tiện để trình diễn.
+const SHOWCASE: StageSlide[] = [
+  {
+    key: 'show-pushback',
+    eyebrow: 'Trình diễn & chạy thử',
+    title: 'Đẩy lùi A320',
+    subtitle: 'BLISS-FOX F16D đẩy tàu bay bằng towbar theo quy trình PB-01',
+    chips: ['F16D', 'A320 · 64 tấn'],
+    image: MEDIA.vehicles.pushbackA320,
+    imageAlt: 'Xe kéo F16D đẩy lùi máy bay A320',
+    fit: 'wide',
+  },
+  {
+    key: 'show-f16d',
+    eyebrow: 'Phương tiện',
+    title: 'BLISS-FOX F16D',
+    subtitle: 'Xe kéo đẩy tàu bay dùng towbar',
+    chips: ['Towbar', '3 chế độ lái'],
+    image: MEDIA.vehicles.f16dSide,
+    imageAlt: 'Xe kéo BLISS-FOX F16D',
+    fit: 'vehicle',
+  },
+  {
+    key: 'show-f4d',
+    eyebrow: 'Phương tiện',
+    title: 'BLISS-FOX F4D',
+    subtitle: 'Xe đầu kéo đoàn dolly hành lý',
+    chips: ['Đầu kéo', 'Dolly'],
+    image: MEDIA.vehicles.f4dSide,
+    imageAlt: 'Xe đầu kéo BLISS-FOX F4D',
+    fit: 'tall',
+  },
+];
+
+function slideOf(item: AssignmentItem, index: number): StageSlide {
+  const image = item.aircraft
+    ? MEDIA.vehicles.pushbackA320
+    : item.vehicle === 'F4D'
+      ? MEDIA.vehicles.f4dSide
+      : MEDIA.vehicles.f16dSide;
+  const label = index === 0 ? 'Bài tiếp theo' : 'Bài được giao';
+  return {
+    key: item.id,
+    eyebrow: item.dueAt ? `${label} · Hạn ${formatDayMonth(item.dueAt)}` : label,
+    title: item.title,
+    subtitle: metaOf(item, true) || 'Bài được giảng viên giao trong lớp',
+    chips: [item.vehicle, item.aircraft, item.className].filter((c): c is string => Boolean(c)),
+    image,
+    imageAlt: item.vehicle
+      ? `Xe ${item.vehicle}${item.aircraft ? ' đẩy lùi máy bay' : ''}`
+      : 'Phương tiện mặt đất AGVS',
+    fit: item.aircraft ? 'wide' : item.vehicle === 'F4D' ? 'tall' : 'vehicle',
+  };
+}
+
+/** "PB-01 · lớp K18-01 · xe kéo BLISS-FOX F16D" — bỏ phần Backend chưa trả. */
+function metaOf(item: AssignmentItem, long = false) {
+  return [
+    item.scenarioCode,
+    item.className && `lớp ${item.className}`,
+    item.vehicle && (long ? `xe kéo BLISS-FOX ${item.vehicle}` : item.vehicle),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 function initialsOf(fullName: string) {
   const parts = fullName.trim().split(/\s+/);
   return ((parts.at(-2)?.[0] ?? '') + (parts.at(-1)?.[0] ?? '')).toUpperCase();
 }
 
-/**
- * Home: một khung ảnh lớn bo góc. Trên cùng là trạng thái bản mô phỏng + học viên, giữa là bài tiếp theo,
- * dưới là 3 thẻ (hoạt động tuần, thống kê, kịch bản gần đây) nổi trên phần ảnh đã làm tối.
- */
 export function HomePage() {
+  const { session } = useAuth();
+  const navigate = useNavigate();
   const { data, isPending, isError, refetch } = useHomeOverview();
 
-  return (
-    <div className="flex h-full flex-col px-4 pt-10 pb-4">
-      <div className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-[2rem] ring-1 ring-white/[0.06]">
-        <img
-          src={MEDIA.nextExercise}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 size-full animate-[kenburns_30s_ease-in-out_infinite_alternate] object-cover object-[65%_center]"
-        />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-background/95 via-background/55 to-background/10" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/40 to-transparent" />
+  if (!session) return null;
 
-        {/* Trên cùng: trạng thái bản mô phỏng + học viên */}
-        <header className="flex items-center justify-end gap-4 px-8 pt-6">
-          {data && (
-            <>
-              <span className="flex items-center gap-2.5 rounded-full bg-black/35 py-1.5 pr-4 pl-1.5 text-xs backdrop-blur-md">
-                <span className="grid size-7 place-items-center rounded-full bg-white/10 text-base text-ok">
-                  <PackageCheckIcon />
-                </span>
-                <span>
-                  <span className="font-semibold">Bản mô phỏng {data.simulator.version}</span>
-                  <span className="text-foreground/60"> · </span>
-                  <span className="inline-flex items-center gap-1 text-ok">
-                    <CheckCircle2 className="size-3.5" />
-                    Đã cập nhật
-                  </span>
-                </span>
-              </span>
-              <span className="flex items-center gap-3">
-                <span className="text-right leading-tight">
-                  <span className="block text-sm font-semibold">{data.trainee.fullName}</span>
-                  <span className="block text-xs text-foreground/60">
-                    Học viên · {data.trainee.className}
-                  </span>
-                </span>
-                <span className="relative">
-                  <Avatar className="size-11 ring-2 ring-white/15">
-                    <AvatarFallback>{initialsOf(data.trainee.fullName)}</AvatarFallback>
-                  </Avatar>
-                  <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-background bg-ok" />
-                </span>
-              </span>
-            </>
-          )}
-        </header>
-
-        {/* Giữa: bài tiếp theo */}
-        <div className="flex flex-1 items-center px-12">
-          {isPending && (
-            <div className="flex w-full max-w-[560px] flex-col gap-5" aria-busy="true" aria-label="Đang tải">
-              <Skeleton className="h-4 w-48" />
-              <Skeleton className="h-36 w-full" />
-              <Skeleton className="h-8 w-80" />
-              <Skeleton className="h-14 w-72 rounded-full" />
-            </div>
-          )}
-          {isError && (
-            <p role="alert" className="text-sm text-muted-foreground">
-              Không tải được bài tập.{' '}
-              <button type="button" className="text-foreground underline" onClick={() => void refetch()}>
-                Thử lại
-              </button>
-            </p>
-          )}
-          {data && (
-            <NextExerciseHero
-              exercise={data.next}
-              // CB-3.1 chưa nối Rust: task sau gọi invoke('launch_simulator', { exerciseId })
-              onPlay={() => undefined}
-            />
-          )}
-        </div>
-
-        {/* Dưới: 3 thẻ */}
-        <div className="grid grid-cols-3 gap-4 px-6 pb-6">
-          {data ? (
-            <>
-              <div className="h-full animate-in delay-300 duration-700 fade-in-0 fill-mode-backwards slide-in-from-bottom-6">
-                <WeeklyActivityCard week={data.week} initials={initialsOf(data.trainee.fullName)} />
-              </div>
-              <div className="h-full animate-in delay-[400ms] duration-700 fade-in-0 fill-mode-backwards slide-in-from-bottom-6">
-                <StatsCard stats={data.stats} />
-              </div>
-              <div className="h-full animate-in delay-500 duration-700 fade-in-0 fill-mode-backwards slide-in-from-bottom-6">
-                <RecentScenariosCard items={data.recent} />
-              </div>
-            </>
-          ) : (
-            Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[232px] rounded-3xl" />)
-          )}
+  if (isPending) {
+    return (
+      <div
+        className="flex h-full flex-col gap-[18px] py-5 pr-5"
+        aria-busy="true"
+        aria-label="Đang tải trang chủ"
+      >
+        <Skeleton className="h-14 w-full rounded-full" />
+        <div className="flex min-h-0 flex-1 gap-3.5">
+          <Skeleton className="flex-1 rounded-[28px]" />
+          <div className="flex w-[300px] flex-col gap-3.5">
+            <Skeleton className="flex-1 rounded-[28px]" />
+            <Skeleton className="h-44 rounded-[28px]" />
+          </div>
         </div>
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex h-full items-center justify-center px-8">
+        <p role="alert" className="text-sm text-muted-foreground">
+          Không tải được trang chủ.{' '}
+          <button
+            type="button"
+            className="font-semibold text-foreground underline"
+            onClick={() => void refetch()}
+          >
+            Thử lại
+          </button>
+        </p>
+      </div>
+    );
+  }
+
+  return <HomeContent overview={data} user={session.user} onProfile={() => void navigate(ROUTES.profile)} />;
+}
+
+function HomeContent({
+  overview,
+  user,
+  onProfile,
+}: {
+  overview: HomeOverview;
+  user: Session['user'];
+  onProfile: () => void;
+}) {
+  const update = useUpdate(overview);
+  const session = useClientSession();
+  const clientStage = session.stage;
+  const server = useServerStatus();
+  const [condition, setCondition] = useState<StageCondition>('day');
+  const [active, setActive] = useState(0);
+  const [query, setQuery] = useState('');
+  const isTrainee = user.role === 'TRAINEE';
+
+  const slides = useMemo(
+    () =>
+      isTrainee && overview.assignments.items.length > 0
+        ? overview.assignments.items.map(slideOf)
+        : // Học viên chưa có bài: vẫn giới thiệu phương tiện nhưng nói rõ là chưa được giao bài
+          SHOWCASE.map((s) => (isTrainee ? { ...s, eyebrow: 'Chưa có bài được giao' } : s)),
+    [isTrainee, overview.assignments.items],
+  );
+
+  const panelItems: PanelItem[] = useMemo(() => {
+    const all: PanelItem[] = isTrainee
+      ? overview.assignments.items.map((item) => ({
+          key: item.id,
+          title: item.title,
+          meta: metaOf(item) || 'Bài được giao',
+          badge: item.dueAt ? formatDayMonth(item.dueAt) : 'Không hạn',
+        }))
+      : SHOWCASE.map((s) => ({ key: s.key, title: s.title, meta: s.subtitle, badge: s.chips[0] ?? '' }));
+    const q = query.trim().toLowerCase();
+    return q ? all.filter((i) => `${i.title} ${i.meta}`.toLowerCase().includes(q)) : all;
+  }, [isTrainee, overview.assignments.items, query]);
+
+  const busyUpdate = ['checking', 'downloading', 'verifying', 'installing'].includes(update.stage);
+  // Nút chính chỉ thành "Vào mô phỏng" khi bản trên máy đã mới nhất (Duy chốt 13/11: gộp Cập nhật vào nút Play)
+  // Mô phỏng đang chạy: nút vẫn bấm được để đưa cửa sổ mô phỏng lên trước (SRS 3.8.2, LCH-09)
+  const launchBlocked =
+    clientStage === 'launching' || (clientStage === 'closed' && update.stage !== 'up-to-date');
+
+  let launchHint = 'Sẵn sàng vào mô phỏng';
+  if (update.stage === 'no-release') launchHint = 'Chưa có bản phát hành';
+  else if (update.installedVersion === null) launchHint = 'Cần cài bản mô phỏng trước';
+  else if (update.stage === 'mandatory' || update.stage === 'optional')
+    launchHint = 'Cập nhật bản mới để vào';
+  else if (busyUpdate) launchHint = 'Đợi cập nhật hoàn tất';
+  else if (
+    update.releaseMandatory &&
+    (update.stage === 'download-error' || update.stage === 'checksum-error')
+  )
+    launchHint = 'Cập nhật chưa xong, hãy thử lại';
+  else if (clientStage === 'launching') launchHint = 'Đang chờ Simulation Client mở';
+  else if (clientStage === 'running')
+    launchHint = describeStatus(session.status) ?? 'Mỗi lần chỉ mở một phiên';
+
+  const notices: Notice[] = [];
+  if (!server.online)
+    notices.push({
+      key: 'offline',
+      title: 'Mất kết nối máy chủ',
+      detail: 'Kiểm tra mạng rồi thử lại.',
+      tone: 'error',
+    });
+  if (update.stage === 'mandatory' || update.stage === 'optional')
+    notices.push({
+      key: `update-${update.stage}`,
+      title: `Có bản mô phỏng ${overview.publishedVersion ?? ''}`,
+      detail: `${formatMegabytes(overview.packageSizeBytes)} · cập nhật để vào mô phỏng`,
+      tone: 'warn',
+    });
+  const nearest = isTrainee ? overview.assignments.items[0] : undefined;
+  if (nearest)
+    notices.push({
+      key: `due-${nearest.id}`,
+      title: nearest.dueAt ? `${nearest.title} hết hạn ${formatDayMonth(nearest.dueAt)}` : nearest.title,
+      detail: metaOf(nearest) || 'Bài được giao',
+      tone: 'neutral',
+    });
+
+  return (
+    <div className="relative flex h-full flex-col gap-[18px] pt-5 pr-5 pb-4">
+      <HomeHeader
+        query={query}
+        onQuery={setQuery}
+        searchPlaceholder={isTrainee ? 'Tìm bài được giao…' : 'Tìm phương tiện…'}
+        notices={notices}
+        user={{
+          fullName: user.fullName,
+          roleLabel: ROLE_LABEL[user.role],
+          initials: initialsOf(user.fullName),
+        }}
+        onProfile={onProfile}
+      />
+
+      {session.error && (
+        <p
+          role="alert"
+          className="-mb-2 flex animate-in items-center gap-3 rounded-full bg-destructive-soft py-2 pr-2 pl-4 text-sm text-destructive duration-300 fade-in-0 slide-in-from-top-2"
+        >
+          <TriangleAlert className="size-4 shrink-0" />
+          <span className="flex-1">{session.error}</span>
+          <button
+            type="button"
+            aria-label="Đóng thông báo"
+            onClick={session.dismissError}
+            className="grid size-7 place-items-center rounded-full hover:bg-destructive/10"
+          >
+            <X className="size-4" />
+          </button>
+        </p>
+      )}
+
+      <div className="flex min-h-0 flex-1 gap-3.5">
+        <div className="flex min-w-0 flex-1 animate-[rise_.8s_var(--ease-out-expo)_.05s_both]">
+          <HeroStage
+            slides={slides}
+            active={Math.min(active, slides.length - 1)}
+            onActiveChange={setActive}
+            condition={condition}
+            footer={
+              <div className="relative flex flex-wrap items-end justify-between gap-4">
+                <ConditionToggle value={condition} onChange={setCondition} />
+                <LaunchControl
+                  overview={overview}
+                  update={update}
+                  clientStage={clientStage}
+                  launchBlocked={launchBlocked}
+                  launchHint={launchHint}
+                  onLaunch={() => session.launch()}
+                />
+              </div>
+            }
+          />
+        </div>
+
+        <aside className="flex w-[300px] shrink-0 flex-col gap-3.5">
+          <AssignmentsPanel
+            count={isTrainee ? overview.assignments.openCount : SHOWCASE.length}
+            label={isTrainee ? 'Bài được giao' : 'Phương tiện trình diễn'}
+            items={panelItems}
+            activeKey={slides[active]?.key}
+            onSelect={(key) => {
+              const index = slides.findIndex((s) => s.key === key);
+              if (index >= 0) setActive(index);
+            }}
+            emptyText={query ? `Không có bài khớp “${query}”.` : 'Chưa có bài nào đang mở.'}
+          />
+          <SystemPanel
+            overview={overview}
+            update={update}
+            server={server}
+            clientStage={clientStage}
+            launchHint={launchHint}
+          />
+        </aside>
+      </div>
+
+      {import.meta.env.DEV && (
+        <div className="absolute bottom-1 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-primary/85 px-3 py-1 text-[11px] text-primary-foreground opacity-30 backdrop-blur transition-opacity hover:opacity-100">
+          <FlaskConical className="size-3.5" />
+          <span className="font-semibold">Thử (dev)</span>
+          <select
+            aria-label="Trạng thái cập nhật"
+            value={update.stage}
+            onChange={(event) => update.setPreviewStage(event.target.value as UpdateStage)}
+            className="rounded-full bg-white/15 px-2 py-0.5"
+          >
+            {PREVIEW_STAGES.map((item) => (
+              <option key={item.value} value={item.value} className="text-foreground">
+                {item.label}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="underline" onClick={session.toggleDemo}>
+            {clientStage === 'closed' ? 'Giả lập đang chạy' : 'Về chưa mở'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,29 +1,29 @@
-import { Navigate, Outlet, useNavigate } from 'react-router';
+import { Navigate, Outlet, useLocation } from 'react-router';
 
 import { IconRail } from '@/components/layout/IconRail';
-import { TitleBar } from '@/components/layout/TitleBar';
+import { WindowFrame } from '@/components/layout/WindowFrame';
 import { useAuth } from '@/features/auth';
 import { ROUTES } from '@/shared/constants/routes';
 
-/** Khung sau đăng nhập: thanh icon trái + vùng nội dung. Chưa đăng nhập → về màn Login. */
+/** Khung sau đăng nhập: thanh điều hướng trái + vùng nội dung. Chưa đăng nhập → về màn Login. */
 export function AppShell() {
   const { session, logout } = useAuth();
-  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   if (!session) return <Navigate to={ROUTES.login} replace />;
+  if (session.user.mustChangePassword) return <Navigate to={ROUTES.passwordChange} replace />;
 
   return (
-    <div className="relative flex h-full overflow-hidden">
-      <TitleBar />
-      <IconRail
-        onLogout={() => {
-          logout();
-          void navigate(ROUTES.login, { replace: true });
-        }}
-      />
-      <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+    <WindowFrame>
+      {/* logout của AuthProvider tự xử lý MSG-79 (Unity đang chạy) rồi đưa về L-01 */}
+      <IconRail onLogout={logout} />
+      {/* key theo đường dẫn: đổi mục trên thanh điều hướng thì nội dung trượt lên + hiện dần */}
+      <main
+        key={pathname}
+        className="relative flex min-w-0 flex-1 animate-in flex-col overflow-hidden duration-500 ease-out-expo fade-in-0 slide-in-from-bottom-3"
+      >
         <Outlet />
       </main>
-    </div>
+    </WindowFrame>
   );
 }

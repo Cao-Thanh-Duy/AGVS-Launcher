@@ -2,8 +2,8 @@
 export const ROUTES = {
   login: '/login',
   home: '/home',
-  assignments: '/assignments',
-  results: '/results',
-  vehicles: '/vehicles',
+  profile: '/profile',
+  passwordChange: '/change-password',
   settings: '/settings',
+  help: '/help',
 } as const;
