@@ -45,6 +45,11 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-12-06 · DOC · Nhánh mặc định GitHub là main
+
+**Đã làm** (Duy 06/12): nhánh mặc định của repo trên GitHub đổi từ `develop` sang `main` (bản demo). 02 §4: PR task vẫn base `develop` — GitHub chọn sẵn `main` nên phải đổi base (`gh pr create --base develop`); 02 §6: nhánh mặc định là `main`. Đã xoá trên GitHub các nhánh task đã merge.
+**Ảnh hưởng Agent-Rules**: 02, 03.
+
 ### 2026-12-06 · LCH-VERSION · Trang chủ hiện phiên bản Launcher
 
 **Đã làm** (nhánh `fix/LAUNCHER-hien-phien-ban`; Duy 06/12: đăng nhập vào thì không còn chỗ xem phiên bản của chính Launcher): thẻ trạng thái Trang chủ (`SystemPanel`) thêm dòng "Launcher · v0.2.3" (`env.appVersion`, lấy từ `package.json`); dòng "Phiên bản" của bản mô phỏng đổi tên "Bản mô phỏng" cho khỏi nhầm.
