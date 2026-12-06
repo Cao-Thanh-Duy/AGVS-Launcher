@@ -1,8 +1,9 @@
-import { Layers, MonitorPlay, RefreshCw, Server, type LucideIcon } from 'lucide-react';
+import { AppWindow, Layers, MonitorPlay, RefreshCw, Server, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { StatusPill } from '@/shared/components/StatusPill';
+import { env } from '@/shared/constants/env';
 import { cn } from '@/shared/lib/utils';
 
 import type { HomeOverview, UpdatePreview, UpdateStage } from '../types';
@@ -38,7 +39,7 @@ function versionPill(stage: UpdateStage, published: string, progress: number) {
   }
 }
 
-/** Thẻ trạng thái: máy chủ, phiên bản bản mô phỏng (+ kiểm tra cập nhật), phiên Simulation Client. */
+/** Thẻ trạng thái: máy chủ, phiên bản bản mô phỏng (+ kiểm tra cập nhật), phiên bản Launcher, phiên Simulation Client. */
 export function SystemPanel({
   overview,
   update,
@@ -68,7 +69,7 @@ export function SystemPanel({
       <Divider />
       <Row
         icon={Layers}
-        title="Phiên bản"
+        title="Bản mô phỏng"
         sub={<span className="font-mono">{update.installedVersion ?? '—'}</span>}
         action={
           <Tooltip>
@@ -98,6 +99,9 @@ export function SystemPanel({
         </div>
       )}
       <Divider />
+      {/* Duy 06/12: sau khi đăng nhập không còn chỗ nào xem phiên bản của chính Launcher */}
+      <Row icon={AppWindow} title="Launcher" sub={<span className="font-mono">v{env.appVersion}</span>} />
+      <Divider />
       <Row icon={MonitorPlay} title="Mô phỏng" sub={launchHint}>
         <StatusPill tone={clientStage === 'running' ? 'ok' : 'neutral'} pulse={clientStage !== 'closed'}>
           {clientStage === 'running' ? 'Đang chạy' : clientStage === 'launching' ? 'Đang mở' : 'Chưa mở'}
@@ -118,7 +122,7 @@ function Row({
   title: string;
   sub?: ReactNode;
   action?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className="group flex min-h-14 items-center gap-3 px-2.5 py-1.5">

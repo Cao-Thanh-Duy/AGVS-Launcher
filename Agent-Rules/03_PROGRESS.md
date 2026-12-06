@@ -45,6 +45,12 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-12-06 · LCH-VERSION · Trang chủ hiện phiên bản Launcher
+
+**Đã làm** (nhánh `fix/LAUNCHER-hien-phien-ban`; Duy 06/12: đăng nhập vào thì không còn chỗ xem phiên bản của chính Launcher): thẻ trạng thái Trang chủ (`SystemPanel`) thêm dòng "Launcher · v0.2.3" (`env.appVersion`, lấy từ `package.json`); dòng "Phiên bản" của bản mô phỏng đổi tên "Bản mô phỏng" cho khỏi nhầm.
+**Kiểm tra**: lint, typecheck, prettier sạch. **Chưa kiểm**: xem trên app desktop ở 1280 × 800 và 1100 × 700 (thẻ Phương tiện / Bài được giao phía trên thấp đi khoảng 57 px).
+**Ảnh hưởng Agent-Rules**: 03.
+
 ### 2026-12-04 · LCH-RAIN · Hiệu ứng mưa ở màn đăng nhập và Trang chủ, Launcher 0.2.3
 
 **Đã làm** (nhánh `fix/LCH-RAIN-hieu-ung-mua`; Duy 04/12: sửa hiệu ứng mưa, ô tên đăng nhập còn hiện AGVS.CT-Duy): `.rain-layer` vẽ lại thành hạt nước mảnh rơi chéo, 2 tầng xa / gần (`rain-fall`, `rain-near`, mỗi vòng trôi đúng 2 ô nền nên lặp không giật), mép trên mờ dần; màu hạt theo biến `--rain-drop`. Trước đây Trang chủ là các vệt sọc đều, còn L-01 chọn Mưa chỉ đổi sắc ảnh, không có hạt mưa. L-01 thêm lớp mưa trước tàu bay (nền sáng hạt xám, nền tối hạt sáng). Nâng phiên bản 0.2.3 để phát hành cùng sửa gợi ý tên đăng nhập (LCH-LOGIN, bản 0.2.2 đang cài chưa có).
