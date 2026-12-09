@@ -11,13 +11,14 @@ import type { ClientStage } from './LaunchControl';
 
 const BUSY: UpdateStage[] = ['checking', 'downloading', 'verifying', 'installing'];
 
-function versionPill(stage: UpdateStage, published: string, progress: number) {
+function versionPill(stage: UpdateStage, progress: number) {
   switch (stage) {
     case 'up-to-date':
       return <StatusPill tone="neutral">Mới nhất</StatusPill>;
     case 'optional':
     case 'mandatory':
-      return <StatusPill tone="warn">Có bản {published}</StatusPill>;
+      // số bản mới nằm ở dòng phụ ("1.0.18 → 1.0.20"); viên ngắn để không đè tiêu đề khi thẻ hẹp (Duy 09/12)
+      return <StatusPill tone="warn">Có bản mới</StatusPill>;
     case 'not-installed':
       return <StatusPill tone="warn">Chưa cài</StatusPill>;
     case 'no-release':
@@ -70,7 +71,14 @@ export function SystemPanel({
       <Row
         icon={Layers}
         title="Bản mô phỏng"
-        sub={<span className="font-mono">{update.installedVersion ?? '—'}</span>}
+        sub={
+          <span className="font-mono">
+            {update.installedVersion ?? '—'}
+            {(update.stage === 'optional' || update.stage === 'mandatory') && overview.publishedVersion && (
+              <span className="text-warn"> → {overview.publishedVersion}</span>
+            )}
+          </span>
+        }
         action={
           <Tooltip>
             <TooltipTrigger asChild>
@@ -88,7 +96,7 @@ export function SystemPanel({
           </Tooltip>
         }
       >
-        {versionPill(update.stage, overview.publishedVersion ?? '', progress)}
+        {versionPill(update.stage, progress)}
       </Row>
       {update.stage === 'downloading' && (
         <div className="mx-3 -mt-1 mb-1 h-1 overflow-hidden rounded-full bg-muted">
@@ -130,13 +138,13 @@ function Row({
         <Icon className="size-[17px] stroke-[1.8]" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col leading-tight">
-        <span className="flex items-center gap-1 text-sm font-semibold whitespace-nowrap">
-          {title}
-          {action}
+        <span className="flex min-w-0 items-center gap-1 text-sm font-semibold whitespace-nowrap">
+          <span className="truncate">{title}</span>
+          {action && <span className="shrink-0">{action}</span>}
         </span>
         {sub && <span className="truncate text-xs text-muted-foreground">{sub}</span>}
       </span>
-      {children}
+      {children && <span className="shrink-0">{children}</span>}
     </div>
   );
 }
