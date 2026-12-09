@@ -1,11 +1,19 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { toApiError } from '@/api/client';
 import { inTauri, invokeDesktop, listenDesktop } from '@/shared/lib/tauri';
 
 import { homeKeys, useUpdatePreview } from '../api/homeApi';
 import type { HomeOverview, UpdatePreview, UpdateStage } from '../types';
+
+interface InstallStatus {
+  version: string;
+  stage: 'downloading' | 'verifying' | 'installing';
+  downloaded: number;
+  total: number;
+  bytesPerSecond: number;
+}
 
 interface Progress {
   stage: 'downloading' | 'verifying' | 'installing';
@@ -59,6 +67,46 @@ function useClientUpdate(overview: HomeOverview): UpdatePreview {
     );
   }, [offered, overview.publishedVersion]);
 
+  // Duy 09/12: lượt tải phía Rust vẫn chạy khi giao diện dựng lại (đổi trang, mở lại từ khay) — trước đây giao diện mới tưởng
+  // chưa tải, bấm Tải vướng khóa CLIENT_INSTALL_BUSY, không có nút Hủy, đổi thư mục cài cũng bị chặn. Nối vào lượt đang chạy:
+  // hiện tiến độ + Hủy, theo dõi tới khi xong rồi đọc lại bản trên máy.
+  const attachToRunning = useCallback(() => {
+    if (installing.current) return;
+    installing.current = true;
+    setFailed(null);
+    setBusy('downloading');
+    const poll = () => {
+      void invokeDesktop<InstallStatus | null>('client_install_status')
+        .then((status) => {
+          if (status) {
+            setBusy(status.stage);
+            setProgress({ downloaded: status.downloaded, speed: status.bytesPerSecond });
+            window.setTimeout(poll, 1000);
+            return;
+          }
+          installing.current = false;
+          setBusy(null);
+          void invokeDesktop<{ version: string } | null>('client_installed')
+            .then((installed) => setInstalledVersion(installed?.version ?? null))
+            .catch(() => undefined);
+          void queryClient.invalidateQueries({ queryKey: homeKeys.overview });
+        })
+        .catch(() => {
+          installing.current = false;
+          setBusy(null);
+        });
+    };
+    poll();
+  }, [queryClient]);
+
+  useEffect(() => {
+    void invokeDesktop<InstallStatus | null>('client_install_status')
+      .then((status) => {
+        if (status) attachToRunning();
+      })
+      .catch(() => undefined);
+  }, [attachToRunning]);
+
   useEffect(() => {
     const unlisten = listenDesktop<Progress>('client-install-progress', (p) => {
       if (!installing.current) return;
@@ -87,6 +135,11 @@ function useClientUpdate(overview: HomeOverview): UpdatePreview {
       .catch((failure: unknown) => {
         const code = toApiError(failure)?.code;
         if (code === 'CLIENT_DOWNLOAD_CANCELLED' || cancelled.current) return;
+        if (code === 'CLIENT_INSTALL_BUSY') {
+          // lượt tải trước vẫn đang chạy: nối vào thay vì báo lỗi (chạy sau finally bên dưới)
+          window.setTimeout(() => attachToRunning(), 0);
+          return;
+        }
         setFailed(code === 'CLIENT_CHECKSUM_MISMATCH' ? 'checksum-error' : 'download-error');
       })
       .finally(() => {

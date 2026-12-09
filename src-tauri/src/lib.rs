@@ -233,6 +233,7 @@ pub fn run() {
             auth::server_health,
             client::client_installed,
             client::client_install,
+            client::client_install_status,
             client::client_cancel_install,
             client::client_launch,
             client::client_status,

@@ -53,7 +53,17 @@ fn read_manifest() -> Option<(InstalledClient, PathBuf)> {
     let manifest: InstalledClient =
         serde_json::from_str(&fs::read_to_string(root.join(MANIFEST)).ok()?).ok()?;
     let exe = root.join(&manifest.version).join(&manifest.exe);
-    exe.is_file().then_some((manifest, exe))
+    complete_install(&exe).then_some((manifest, exe))
+}
+
+/// Duy 09/12: bản cài thiếu file (xoá dở, tải dở chép tay) từng được coi là đã cài nên không tải lại được, mở thì lỗi.
+/// Đủ = có AGVS.exe, thư mục `AGVS_Data` và `UnityPlayer.dll` cạnh exe; thiếu thì coi như chưa cài để Launcher cho tải lại.
+fn complete_install(exe: &Path) -> bool {
+    let Some(dir) = exe.parent() else {
+        return false;
+    };
+    let stem = exe.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    exe.is_file() && dir.join(format!("{stem}_Data")).is_dir() && dir.join("UnityPlayer.dll").is_file()
 }
 
 /// Trạng thái tải đang chạy — chỉ một lượt cài mỗi lúc, hủy được giữa chừng.
@@ -62,6 +72,55 @@ pub struct ClientState {
     /// Giữ khóa trong lúc tải / cài; đổi thư mục cài (install_dir.rs) cũng lấy khóa này để không chạy chồng.
     pub(super) installing: Mutex<()>,
     cancel: AtomicBool,
+    /// Lượt cài đang chạy (bản, giai đoạn, tiến độ) — giao diện dựng lại giữa chừng (đổi trang, mở lại từ khay) đọc để nối
+    /// tiếp thay vì tưởng chưa tải rồi bấm Tải lại vướng khóa (Duy 09/12: "tải dừng giữa chừng là hư luôn").
+    active: std::sync::Mutex<Option<InstallStatus>>,
+}
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallStatus {
+    version: String,
+    stage: &'static str,
+    downloaded: u64,
+    total: u64,
+    bytes_per_second: u64,
+}
+
+impl ClientState {
+    fn set_active(&self, status: Option<InstallStatus>) {
+        if let Ok(mut active) = self.active.lock() {
+            *active = status;
+        }
+    }
+
+    /// Gửi tiến độ cho giao diện và ghi lại cho `client_install_status`.
+    fn report(&self, app: &AppHandle, progress: Progress) {
+        if let Ok(mut active) = self.active.lock() {
+            if let Some(status) = active.as_mut() {
+                status.stage = progress.stage;
+                status.downloaded = progress.downloaded;
+                status.total = progress.total;
+                status.bytes_per_second = progress.bytes_per_second;
+            }
+        }
+        let _ = app.emit(PROGRESS_EVENT, progress);
+    }
+}
+
+/// Xoá lượt cài đang chạy khỏi trạng thái khi `client_install` kết thúc (xong, lỗi hay hủy).
+struct ActiveGuard<'a>(&'a ClientState);
+
+impl Drop for ActiveGuard<'_> {
+    fn drop(&mut self) {
+        self.0.set_active(None);
+    }
+}
+
+/// Lượt cài đang chạy (null nếu không có) — giao diện mở lại giữa chừng thì hiện tiếp tiến độ và nút Hủy.
+#[tauri::command]
+pub fn client_install_status(state: State<'_, ClientState>) -> Option<InstallStatus> {
+    state.active.lock().ok().and_then(|a| a.clone())
 }
 
 #[derive(Deserialize)]
@@ -128,6 +187,14 @@ pub async fn client_install(
         .map_err(|_| AuthError::new("CLIENT_INSTALL_BUSY", "Đang cập nhật bản mô phỏng."))?;
     state.cancel.store(false, Ordering::SeqCst);
     check_version(&request.version)?;
+    state.set_active(Some(InstallStatus {
+        version: request.version.clone(),
+        stage: "downloading",
+        downloaded: 0,
+        total: request.size_bytes,
+        bytes_per_second: 0,
+    }));
+    let _active = ActiveGuard(state.inner());
     let url = check_download_url(&request.download_url)?;
     let expected = request.sha256.trim().to_ascii_lowercase();
     if expected.len() != 64 || !expected.chars().all(|c| c.is_ascii_hexdigit()) {
@@ -191,8 +258,8 @@ pub async fn client_install(
         }
     };
 
-    let _ = app.emit(
-        PROGRESS_EVENT,
+    state.report(
+        &app,
         Progress {
             stage: "verifying",
             downloaded: request.size_bytes,
@@ -208,8 +275,8 @@ pub async fn client_install(
         ));
     }
 
-    let _ = app.emit(
-        PROGRESS_EVENT,
+    state.report(
+        &app,
         Progress {
             stage: "installing",
             downloaded: request.size_bytes,
@@ -401,8 +468,8 @@ async fn download(
         if last.elapsed() >= PROGRESS_EVERY {
             last = Instant::now();
             let secs = started.elapsed().as_secs_f64().max(0.001);
-            let _ = app.emit(
-                PROGRESS_EVENT,
+            state.report(
+                app,
                 Progress {
                     stage: "downloading",
                     downloaded,
@@ -429,7 +496,15 @@ fn install_zip(
 ) -> Result<InstalledClient, AuthError> {
     let fail = |message: &str| AuthError::new("CLIENT_INSTALL_FAILED", message);
     let staging = root.join(format!("{version}.staging"));
-    let _ = fs::remove_dir_all(&staging);
+    // thư mục tạm còn sót của lượt cài bị ngắt (tắt máy, tắt Launcher) — mọi bản, không chỉ bản này
+    if let Ok(entries) = fs::read_dir(root) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() && path.extension().is_some_and(|ext| ext == "staging") {
+                let _ = fs::remove_dir_all(path);
+            }
+        }
+    }
     fs::create_dir_all(&staging).map_err(|_| fail("Không tạo được thư mục cài đặt."))?;
 
     let file = fs::File::open(part).map_err(|_| fail("Không mở được gói tải về."))?;
@@ -608,5 +683,47 @@ pub async fn close_running() -> bool {
     match simulator::running_processes() {
         Ok(processes) => simulator::close(&processes).await.is_ok(),
         Err(_) => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("agvs-launcher-test-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn ban_cai_thieu_file_coi_nhu_chua_cai() {
+        let dir = temp_dir("complete");
+        let exe = dir.join("AGVS.exe");
+        fs::write(&exe, b"exe").unwrap();
+        assert!(!complete_install(&exe), "chỉ có AGVS.exe");
+        fs::create_dir_all(dir.join("AGVS_Data")).unwrap();
+        assert!(!complete_install(&exe), "thiếu UnityPlayer.dll");
+        fs::write(dir.join("UnityPlayer.dll"), b"dll").unwrap();
+        assert!(complete_install(&exe), "đủ exe, AGVS_Data, UnityPlayer.dll");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn trang_thai_luot_cai_xoa_khi_ket_thuc() {
+        let state = ClientState::default();
+        state.set_active(Some(InstallStatus {
+            version: "1.0.23".into(),
+            stage: "downloading",
+            downloaded: 10,
+            total: 100,
+            bytes_per_second: 0,
+        }));
+        {
+            let _guard = ActiveGuard(&state);
+            assert!(state.active.lock().unwrap().is_some());
+        }
+        assert!(state.active.lock().unwrap().is_none(), "lượt cài kết thúc thì không còn trạng thái đang cài");
     }
 }
