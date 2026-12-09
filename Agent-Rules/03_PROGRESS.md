@@ -45,6 +45,15 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-12-09 · LCH-KET-TRANG-THAI · Trang chủ không còn kẹt "Đang kiểm tra" / "Đang cài đặt"
+
+**Đã làm** (nhánh `fix/LCH-KET-TRANG-THAI`; Duy 09/12: kẹt khá lâu, phải thoát vào lại mới hết) — `useClientUpdate`:
+
+- "Đang kiểm tra": trước chỉ tắt khi dữ liệu trang chủ đổi tham chiếu; React Query giữ nguyên tham chiếu khi dữ liệu không đổi (structural sharing) và lỗi mạng không trả dữ liệu mới → quay mãi. Nay `checkForUpdates` gọi `refetchQueries` rồi tắt khi lượt hỏi xong (cả khi lỗi), hiện tối thiểu 600 ms; đang kiểm tra thì bấm lại không chạy thêm.
+- "Đang cài đặt": sự kiện `client-install-progress` tới muộn sau khi `client_install` trả về bật lại trạng thái đang cài mà không ai tắt. Nay chỉ nhận sự kiện khi đang có lượt cài (`installing` ref).
+  **Kiểm tra**: lint, typecheck sạch. **Chưa kiểm** trên app desktop.
+  **Ảnh hưởng Agent-Rules**: 03.
+
 ### 2026-12-06 · DOC · Nhánh mặc định GitHub là main
 
 **Đã làm** (Duy 06/12): nhánh mặc định của repo trên GitHub đổi từ `develop` sang `main` (bản demo). 02 §4: PR task vẫn base `develop` — GitHub chọn sẵn `main` nên phải đổi base (`gh pr create --base develop`); 02 §6: nhánh mặc định là `main`. Đã xoá trên GitHub các nhánh task đã merge.
