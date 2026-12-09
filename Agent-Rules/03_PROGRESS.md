@@ -45,6 +45,11 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-12-09 · LCH-VERSION · Launcher 1.0.0
+
+**Đã làm** (nhánh `chore/LCH-VERSION-1.0.0`; Duy 09/12: tải / cài / cập nhật đã hoàn thiện, lên 1.0.0): nâng phiên bản 0.2.5 → 1.0.0 (`package.json`, `tauri.conf.json`, `Cargo.toml`, lock). Bản 0.2.5 không phát hành; máy đang cài 0.2.4 cập nhật thẳng lên 1.0.0.
+**Ảnh hưởng Agent-Rules**: 03.
+
 ### 2026-12-09 · LCH-UI · Viên "Có bản mới" không đè tiêu đề Bản mô phỏng, Launcher 0.2.5
 
 **Đã làm** (nhánh `fix/LCH-UI-vien-ban-moi`; Duy 09/12, ảnh: viên "Có bản 1.0.20" đè chữ "Bản mô phỏng" và nút kiểm tra): `SystemPanel` — viên chỉ ghi "Có bản mới", số bản mới ở dòng phụ "1.0.18 → 1.0.20" (chữ màu cảnh báo); dòng `Row` cho tiêu đề co lại (`truncate`), nút kiểm tra và viên không co (`shrink-0`) nên không còn chồng nhau. Nâng phiên bản 0.2.5 để máy đang cài 0.2.4 tự cập nhật.
