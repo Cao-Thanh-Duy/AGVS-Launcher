@@ -45,6 +45,12 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-12-09 · LCH-UI · Viên "Có bản mới" không đè tiêu đề Bản mô phỏng, Launcher 0.2.5
+
+**Đã làm** (nhánh `fix/LCH-UI-vien-ban-moi`; Duy 09/12, ảnh: viên "Có bản 1.0.20" đè chữ "Bản mô phỏng" và nút kiểm tra): `SystemPanel` — viên chỉ ghi "Có bản mới", số bản mới ở dòng phụ "1.0.18 → 1.0.20" (chữ màu cảnh báo); dòng `Row` cho tiêu đề co lại (`truncate`), nút kiểm tra và viên không co (`shrink-0`) nên không còn chồng nhau. Nâng phiên bản 0.2.5 để máy đang cài 0.2.4 tự cập nhật.
+**Kiểm tra**: lint, typecheck sạch. **Chưa kiểm** bằng mắt trên app desktop.
+**Ảnh hưởng Agent-Rules**: 03.
+
 ### 2026-12-09 · LCH-KET-TRANG-THAI · Trang chủ không còn kẹt "Đang kiểm tra" / "Đang cài đặt"
 
 **Đã làm** (nhánh `fix/LCH-KET-TRANG-THAI`; Duy 09/12: kẹt khá lâu, phải thoát vào lại mới hết) — `useClientUpdate`:
