@@ -35,13 +35,15 @@ function useClientUpdate(overview: HomeOverview): UpdatePreview {
   const [checking, setChecking] = useState(false);
   const [progress, setProgress] = useState({ downloaded: 0, speed: 0 });
   const cancelled = useRef(false);
+  // Đang có lượt client_install: sự kiện tiến độ tới muộn sau khi lệnh trả về không được bật lại "Đang cài" (kẹt mãi — Duy 09/12)
+  const installing = useRef(false);
 
-  // Dữ liệu mới từ Backend (Kiểm tra cập nhật) → đọc lại bản trên máy (cập nhật state trong lúc render)
+  // Dữ liệu mới từ Backend → đọc lại bản trên máy (cập nhật state trong lúc render). Không dùng để tắt "Đang kiểm tra":
+  // dữ liệu không đổi thì React Query giữ nguyên tham chiếu (structural sharing) nên nhánh này không chạy — tắt ở checkForUpdates
   const [seenOverview, setSeenOverview] = useState(overview);
   if (seenOverview !== overview) {
     setSeenOverview(overview);
     setInstalledVersion(overview.installedVersion);
-    setChecking(false);
   }
 
   // LCH-10: thấy bản mới khác bản trên máy thì báo Windows một lần mỗi phiên bản (chỉ hiện khi không nhìn Launcher)
@@ -59,6 +61,7 @@ function useClientUpdate(overview: HomeOverview): UpdatePreview {
 
   useEffect(() => {
     const unlisten = listenDesktop<Progress>('client-install-progress', (p) => {
+      if (!installing.current) return;
       setBusy(p.stage);
       setProgress({ downloaded: p.downloaded, speed: p.bytesPerSecond });
     });
@@ -68,6 +71,7 @@ function useClientUpdate(overview: HomeOverview): UpdatePreview {
   const startDownload = () => {
     if (!overview.release || !overview.publishedVersion || busy) return;
     cancelled.current = false;
+    installing.current = true;
     setFailed(null);
     setBusy('downloading');
     setProgress({ downloaded: 0, speed: 0 });
@@ -85,7 +89,10 @@ function useClientUpdate(overview: HomeOverview): UpdatePreview {
         if (code === 'CLIENT_DOWNLOAD_CANCELLED' || cancelled.current) return;
         setFailed(code === 'CLIENT_CHECKSUM_MISMATCH' ? 'checksum-error' : 'download-error');
       })
-      .finally(() => setBusy(null));
+      .finally(() => {
+        installing.current = false;
+        setBusy(null);
+      });
   };
 
   const stage: UpdateStage = checking
@@ -100,9 +107,17 @@ function useClientUpdate(overview: HomeOverview): UpdatePreview {
     speedBytesPerSecond: Math.max(1, progress.speed),
     setPreviewStage: () => undefined,
     checkForUpdates: () => {
+      if (checking) return;
       setChecking(true);
       setFailed(null);
-      void queryClient.invalidateQueries({ queryKey: homeKeys.overview });
+      // Tắt khi lượt hỏi xong — kể cả lỗi mạng hay dữ liệu không đổi; giữ tối thiểu 600 ms cho người dùng thấy đã kiểm tra
+      const started = Date.now();
+      void queryClient
+        .refetchQueries({ queryKey: homeKeys.overview })
+        .catch(() => undefined)
+        .finally(() => {
+          window.setTimeout(() => setChecking(false), Math.max(0, 600 - (Date.now() - started)));
+        });
     },
     startDownload,
     cancelDownload: () => {
