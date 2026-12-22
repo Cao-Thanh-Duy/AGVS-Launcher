@@ -45,6 +45,11 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-12-22 · LCH-VERSION · Launcher 1.0.2
+
+**Đã làm** (nhánh `chore/LCH-VERSION-1.0.2`; Duy 22/12): nâng 1.0.1 → 1.0.2 để phát hành phần chạy thử từ Web hỏi đăng xuất khi khác tài khoản (#67).
+**Ảnh hưởng Agent-Rules**: 03.
+
 ### 2026-12-22 · LCH-CHAY-THU-TAI-KHOAN · Chạy thử từ Web: khác tài khoản thì hỏi đăng xuất
 
 **Đã làm** (Duy 22/12): `deep_link.rs` đọc thêm `user`; `TestRunNotice` chuyển vào trong `AuthProvider`: Launcher đang ở tài khoản khác hoặc vai trò Học viên thì hỏi đăng xuất, chưa đăng nhập thì mời đăng nhập; yêu cầu được giữ, đăng nhập xong hỏi mở mô phỏng tiếp. Mô phỏng đang chạy vẫn hỏi MSG-79.
