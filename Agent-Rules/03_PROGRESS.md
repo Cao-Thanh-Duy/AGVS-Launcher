@@ -45,6 +45,13 @@
 
 ## Nhật ký (mới nhất ở trên)
 
+### 2026-12-22 · LCH-CHAY-THU-TAI-KHOAN · Chạy thử từ Web: khác tài khoản thì hỏi đăng xuất
+
+**Đã làm** (Duy 22/12): `deep_link.rs` đọc thêm `user`; `TestRunNotice` chuyển vào trong `AuthProvider`: Launcher đang ở tài khoản khác hoặc vai trò Học viên thì hỏi đăng xuất, chưa đăng nhập thì mời đăng nhập; yêu cầu được giữ, đăng nhập xong hỏi mở mô phỏng tiếp. Mô phỏng đang chạy vẫn hỏi MSG-79.
+**Kiểm tra**: typecheck, lint, `cargo check` sạch; chạy giao diện với Tauri giả: khác tài khoản, Học viên, chưa đăng nhập, đúng tài khoản, mô phỏng đang chạy.
+**Còn lại**: chưa thử với Launcher cài thật; cần nâng phiên bản và ký bản phát hành.
+**Ảnh hưởng Agent-Rules**: 03.
+
 ### 2026-12-09 · LCH-VERSION · Launcher 1.0.0
 
 **Đã làm** (nhánh `chore/LCH-VERSION-1.0.0`; Duy 09/12: tải / cài / cập nhật đã hoàn thiện, lên 1.0.0): nâng phiên bản 0.2.5 → 1.0.0 (`package.json`, `tauri.conf.json`, `Cargo.toml`, lock). Bản 0.2.5 không phát hành; máy đang cài 0.2.4 cập nhật thẳng lên 1.0.0.
