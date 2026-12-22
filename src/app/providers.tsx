@@ -17,11 +17,14 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <LauncherUpdateGate>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            {children}
+            {/* cần biết tài khoản đang đăng nhập; yêu cầu đến lúc còn ở cổng cập nhật thì Rust giữ lại tới khi dựng xong */}
+            <TestRunNotice />
+          </AuthProvider>
         </LauncherUpdateGate>
         {/* ngoài cổng cập nhật: nút X phải hỏi được cả lúc đang kiểm tra / cài bản Launcher mới */}
         <QuitGuard />
-        <TestRunNotice />
       </TooltipProvider>
     </QueryClientProvider>
   );
