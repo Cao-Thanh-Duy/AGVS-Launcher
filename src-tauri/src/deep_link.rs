@@ -1,5 +1,5 @@
 //! Mở Launcher từ Web Portal (LCH-07): nút "Chạy thử trong mô phỏng" ở W-08 mở
-//! `agvs-launcher://test-run?exercise=<id phiên bản bài>`. Bộ cài NSIS đăng ký scheme này với Windows
+//! `agvs-launcher://test-run?exercise=<id phiên bản bài>&user=<id tài khoản đang mở Portal>`. Bộ cài NSIS đăng ký scheme này với Windows
 //! (`plugins.deep-link` trong tauri.conf.json); bản dev tự đăng ký lúc chạy.
 //!
 //! Launcher đang mở → plugin single-instance chuyển đường dẫn sang tiến trình đang chạy, không mở cửa sổ thứ hai.
@@ -21,12 +21,14 @@ pub struct PendingTestRun(Mutex<Option<TestRunRequest>>);
 #[serde(rename_all = "camelCase")]
 pub struct TestRunRequest {
     exercise_id: Option<String>,
+    /// Tài khoản đang đăng nhập Portal — UI so với tài khoản Launcher, khác thì hỏi đăng xuất.
+    user_id: Option<String>,
 }
 
 /// Chỉ nhận id dạng uuid (chữ hex và dấu -), như `client_launch` — đường dẫn đến từ ngoài app.
-fn exercise_id(url: &Url) -> Option<String> {
+fn id_param(url: &Url, name: &str) -> Option<String> {
     url.query_pairs()
-        .find(|(key, _)| key == "exercise")
+        .find(|(key, _)| key == name)
         .map(|(_, value)| value.into_owned())
         .filter(|id| !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-'))
 }
@@ -38,7 +40,10 @@ pub fn handle_urls(app: &AppHandle, urls: impl IntoIterator<Item = Url>) {
         }
         crate::show_main(app);
         if url.host_str() == Some("test-run") {
-            let request = TestRunRequest { exercise_id: exercise_id(&url) };
+            let request = TestRunRequest {
+                exercise_id: id_param(&url, "exercise"),
+                user_id: id_param(&url, "user"),
+            };
             if let Ok(mut pending) = app.state::<PendingTestRun>().0.lock() {
                 *pending = Some(request.clone());
             }
